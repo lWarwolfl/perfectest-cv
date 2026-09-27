@@ -2,11 +2,20 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import { Button } from '@/components/ui/button'
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card'
+import { Field, FieldLabel } from '@/components/ui/field'
+import { Input } from '@/components/ui/input'
+import { Spinner } from '@/components/ui/spinner'
 import { AuthBrand } from '@/features/auth/components/auth-brand'
 import { useResendVerification } from '@/features/auth/hooks/auth.hooks'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 
 export function VerifyEmailPageClient() {
   const resend = useResendVerification()
@@ -21,41 +30,51 @@ export function VerifyEmailPageClient() {
   }, [sent])
 
   return (
-    <div className="w-full max-w-sm space-y-6">
-      <AuthBrand />
-      <div className="bg-card rounded-xl border p-6 text-center">
-        <p className="text-lg font-semibold">Verify your email</p>
-        <p className="text-muted-foreground mt-1 text-sm">
-          We sent a verification link to your inbox. Click it to activate your account.
-        </p>
-        <div className="mt-5 space-y-3 text-left">
-          <Label htmlFor="email">Didn&apos;t get it? Resend to</Label>
-          <Input
-            id="email"
-            type="email"
-            placeholder="you@example.com"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="mt-0"
-          />
+    <div className="w-full max-w-sm">
+      <div className="mb-6 flex justify-center lg:hidden">
+        <AuthBrand />
+      </div>
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-[1.6rem]">Verify your email</CardTitle>
+          <CardDescription>
+            We sent a verification link to your inbox. Open it to activate your account.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Field>
+            <FieldLabel htmlFor="email">Didn&apos;t get it? Resend to</FieldLabel>
+            <Input
+              id="email"
+              type="email"
+              placeholder="you@example.com"
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </Field>
           <Button
-            className="w-full"
+            size="lg"
+            className="mt-4 w-full"
             disabled={resend.isPending || sent || !email}
             onClick={() => resend.mutate({ email }, { onSuccess: () => setSent(true) })}
           >
+            {resend.isPending && <Spinner />}
             {sent
               ? 'Sent, check your inbox'
               : resend.isPending
                 ? 'Sending…'
                 : 'Resend verification email'}
           </Button>
-        </div>
-        <p className="text-muted-foreground mt-4 text-sm">
-          <Link href="/auth/signin" className="text-primary font-medium hover:underline">
-            Back to sign in
-          </Link>
-        </p>
-      </div>
+        </CardContent>
+        <CardFooter className="justify-center">
+          <p className="text-muted-foreground text-sm">
+            <Link href="/auth/signin" className="text-primary font-medium hover:underline">
+              Back to sign in
+            </Link>
+          </p>
+        </CardFooter>
+      </Card>
     </div>
   )
 }

@@ -14,18 +14,18 @@ export function ThemeToggle({ ...props }: ThemeToggleProps) {
   }
 
   return (
-    <Button variant="outline" size="icon" onClick={() => switchTheme()} {...props}>
+    <Button variant="outline" size="icon-sm" onClick={() => switchTheme()} {...props}>
       {currentTheme === 'dark' ? (
         <Icon
           key={currentTheme}
           icon="line-md:sunny-outline-to-moon-alt-loop-transition"
-          className="size-5"
+          className="size-4"
         />
       ) : (
         <Icon
           key={currentTheme}
           icon="line-md:moon-to-sunny-outline-loop-transition"
-          className="size-5"
+          className="size-4"
         />
       )}
 

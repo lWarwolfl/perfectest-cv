@@ -1,6 +1,10 @@
 'use client'
 
-import CustomizeTabLayout from './customize-tab-layout'
+import { useState } from 'react'
+import { List, Palette, Rows3, Sparkles, UserRound } from 'lucide-react'
+import CustomizeTabLayout, { type CustomizeGroup } from './customize-tab-layout'
+import PresetGallery from './preset-gallery'
+import PageFrameSettings from './page-frame-settings'
 import TemplateLayoutSettings from './template-layout-settings'
 import TypographySettings from './typography-settings'
 import ColorThemeSettings from './color-theme-settings'
@@ -20,6 +24,14 @@ interface StyleSettingsProps {
   onToggleSection: (sectionId: string, hidden: boolean) => void
 }
 
+const GROUPS: CustomizeGroup[] = [
+  { id: 'presets', label: 'Presets', icon: Sparkles },
+  { id: 'style', label: 'Style', icon: Palette },
+  { id: 'layout', label: 'Layout', icon: Rows3 },
+  { id: 'header', label: 'Header', icon: UserRound },
+  { id: 'content', label: 'Content', icon: List },
+]
+
 export default function StyleSettings({
   sections,
   onChange,
@@ -27,122 +39,179 @@ export default function StyleSettings({
   onToggleSection,
 }: StyleSettingsProps) {
   const store = useResumeStyleStore()
+  const [group, setGroup] = useState('presets')
+  const customization = store.customization
+
   function emit(patch: Partial<Customization>) {
-    onChange({ ...store.customization, ...patch } as Customization)
+    onChange({ ...customization, ...patch } as Customization)
   }
 
-  return (
-    <CustomizeTabLayout>
-      <TemplateLayoutSettings
-        customization={store.customization}
-        sections={sections}
-        onPatch={(patch) => {
-          store.patchLayout(patch)
-          emit({ layout: { ...store.customization.layout, ...patch } })
-        }}
-        onReorderSections={onReorderSections}
-        onToggleSection={onToggleSection}
-      />
-      <TypographySettings
-        customization={store.customization}
-        onPatch={(patch) => {
-          store.patchSpacing(patch)
-          emit({ spacing: { ...store.customization.spacing, ...patch } })
-        }}
-        onFontChange={(patch) => {
-          store.patchFont(patch)
-          emit({ font: { ...store.customization.font, ...patch } })
-        }}
-      />
-      <ColorThemeSettings
-        customization={store.customization}
-        onPatch={(patch) => {
-          store.patchColors(patch)
-          emit({ colors: { ...store.customization.colors, ...patch } })
-        }}
-        onApplyAccentPatch={(patch) => {
-          store.patchApplyAccentColor(patch)
-          emit({ applyAccentColor: { ...store.customization.applyAccentColor, ...patch } })
-        }}
-      />
-      <HeaderControls
-        customization={store.customization}
-        onHeaderPatch={(patch) => {
-          store.patchHeader(patch)
-          emit({ header: { ...store.customization.header, ...patch } })
-        }}
-        onPhotoPositionPatch={(patch) => {
-          store.patchPhotoPosition(patch)
-          emit({ photoPosition: { ...store.customization.photoPosition, ...patch } })
-        }}
-        onSpacingPatch={(patch) => {
-          store.patchSpacing(patch)
-          emit({ spacing: { ...store.customization.spacing, ...patch } })
-        }}
-      />
-      <LinkStylingSettings
-        customization={store.customization}
-        onLinksPatch={(patch) => {
-          store.patchLinks(patch)
-          emit({ links: { ...store.customization.links, ...patch } })
-        }}
-      />
-      <WorkExperienceSettings
-        customization={store.customization}
-        onWorkDisplayPatch={(patch) => {
-          store.patchWorkDisplay(patch)
-          emit({ workDisplay: { ...store.customization.workDisplay, ...patch } })
-        }}
-      />
-      <PageSpacingSettings
-        customization={store.customization}
-        onPatch={(patch) => {
-          store.patchSpacing(patch)
-          emit({ spacing: { ...store.customization.spacing, ...patch } })
-        }}
-        onRegionalPatch={(patch) => {
-          store.patchRegional(patch)
-          emit({ regional: { ...store.customization.regional, ...patch } })
-        }}
-      />
+  function apply(patch: Partial<Customization>) {
+    store.applyPatch(patch)
+    emit(patch)
+  }
+
+  const accentSource = customization.colors
+  const accent =
+    accentSource.mode === 'advanced'
+      ? accentSource.advanced.single
+      : accentSource.basic.selected === 'multi'
+        ? accentSource.basic.multi.accentColor
+        : accentSource.basic.single
+
+  const sectionDisplays = (
+    <>
       <SkillsStyleSettings
-        customization={store.customization}
+        customization={customization}
         onSectionDisplayPatch={(section, patch) => {
           store.patchSectionDisplay(section, patch)
           emit({
-            [section]: { ...store.customization[section], ...patch },
+            [section]: { ...customization[section], ...patch },
           } as Partial<Customization>)
         }}
       />
       {(['certificate', 'interest', 'language'] as const).map((section) => (
         <SectionDisplayPanel
           key={section}
-          customization={store.customization}
+          customization={customization}
           section={section}
           onSectionDisplayPatch={(s, patch) => {
             store.patchSectionDisplay(s, patch)
-            emit({ [s]: { ...store.customization[s], ...patch } } as Partial<Customization>)
+            emit({ [s]: { ...customization[s], ...patch } } as Partial<Customization>)
           }}
         />
       ))}
-      <EntryFormattingSettings
-        customization={store.customization}
-        onEntryLayoutPatch={(patch) => {
-          store.patchEntryLayout(patch)
-          emit({ entryLayout: { ...store.customization.entryLayout, ...patch } })
-        }}
-        onRegionalPatch={(patch) => {
-          store.patchRegional(patch)
-          emit({ regional: { ...store.customization.regional, ...patch } })
-        }}
-        onFileNameChange={(fileName) => {
-          emit({ fileName })
-        }}
+    </>
+  )
+
+  const panels: Record<string, React.ReactNode> = {
+    presets: (
+      <PresetGallery
+        onApply={apply}
         onReset={() => {
           store.reset()
           onChange({ ...DEFAULT_CUSTOMIZATION })
         }}
       />
+    ),
+    style: (
+      <>
+        <TypographySettings
+          customization={customization}
+          onPatch={(patch) => {
+            store.patchSpacing(patch)
+            emit({ spacing: { ...customization.spacing, ...patch } })
+          }}
+          onFontChange={(patch) => {
+            store.patchFont(patch)
+            emit({ font: { ...customization.font, ...patch } })
+          }}
+        />
+        <ColorThemeSettings
+          customization={customization}
+          onPatch={(patch) => {
+            store.patchColors(patch)
+            emit({ colors: { ...customization.colors, ...patch } })
+          }}
+          onApplyAccentPatch={(patch) => {
+            store.patchApplyAccentColor(patch)
+            emit({ applyAccentColor: { ...customization.applyAccentColor, ...patch } })
+          }}
+        />
+        <PageFrameSettings
+          customization={customization}
+          accent={accent}
+          onPatch={(patch) => {
+            store.patchBorder(patch)
+            emit({ border: { ...customization.border, ...patch } })
+          }}
+        />
+      </>
+    ),
+    layout: (
+      <>
+        <TemplateLayoutSettings
+          customization={customization}
+          sections={sections}
+          onPatch={(patch) => {
+            store.patchLayout(patch)
+            emit({ layout: { ...customization.layout, ...patch } })
+          }}
+          onReorderSections={onReorderSections}
+          onToggleSection={onToggleSection}
+        />
+        <PageSpacingSettings
+          customization={customization}
+          onPatch={(patch) => {
+            store.patchSpacing(patch)
+            emit({ spacing: { ...customization.spacing, ...patch } })
+          }}
+          onRegionalPatch={(patch) => {
+            store.patchRegional(patch)
+            emit({ regional: { ...customization.regional, ...patch } })
+          }}
+        />
+      </>
+    ),
+    header: (
+      <>
+        <HeaderControls
+          customization={customization}
+          onHeaderPatch={(patch) => {
+            store.patchHeader(patch)
+            emit({ header: { ...customization.header, ...patch } })
+          }}
+          onPhotoPositionPatch={(patch) => {
+            store.patchPhotoPosition(patch)
+            emit({ photoPosition: { ...customization.photoPosition, ...patch } })
+          }}
+          onSpacingPatch={(patch) => {
+            store.patchSpacing(patch)
+            emit({ spacing: { ...customization.spacing, ...patch } })
+          }}
+        />
+        <LinkStylingSettings
+          customization={customization}
+          onLinksPatch={(patch) => {
+            store.patchLinks(patch)
+            emit({ links: { ...customization.links, ...patch } })
+          }}
+        />
+      </>
+    ),
+    content: (
+      <>
+        <WorkExperienceSettings
+          customization={customization}
+          onWorkDisplayPatch={(patch) => {
+            store.patchWorkDisplay(patch)
+            emit({ workDisplay: { ...customization.workDisplay, ...patch } })
+          }}
+        />
+        <EntryFormattingSettings
+          customization={customization}
+          onEntryLayoutPatch={(patch) => {
+            store.patchEntryLayout(patch)
+            emit({ entryLayout: { ...customization.entryLayout, ...patch } })
+          }}
+          onRegionalPatch={(patch) => {
+            store.patchRegional(patch)
+            emit({ regional: { ...customization.regional, ...patch } })
+          }}
+          onFileNameChange={(fileName) => {
+            emit({ fileName })
+          }}
+        />
+        {sectionDisplays}
+      </>
+    ),
+  }
+
+  const active = panels[group] ? group : 'presets'
+
+  return (
+    <CustomizeTabLayout groups={GROUPS} active={active} onSelect={setGroup}>
+      {panels[active]}
     </CustomizeTabLayout>
   )
 }

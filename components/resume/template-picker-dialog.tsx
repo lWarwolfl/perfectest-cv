@@ -36,7 +36,7 @@ export function TemplatePickerDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg">
+      <DialogContent className="max-w-2xl">
         <DialogHeader>
           <DialogTitle>Choose a template</DialogTitle>
           <DialogDescription>
@@ -44,20 +44,20 @@ export function TemplatePickerDialog({
           </DialogDescription>
         </DialogHeader>
         <div className="relative">
-          <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
+          <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
           <Input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search templates..."
             aria-label="Search templates"
-            className="pl-8"
+            className="pl-9"
           />
         </div>
-        <div className="-mx-4 max-h-[50vh] space-y-2 overflow-y-auto px-4 py-1">
+        <div className="-mx-5 max-h-[45vh] space-y-2 overflow-y-auto px-5 py-1">
           {templates.map((t) => (
             <div
               key={t.id}
-              className="border-border bg-card flex items-start justify-between gap-3 rounded-xl border p-3"
+              className="border-border bg-card hover:border-primary/40 flex items-start justify-between gap-3 rounded-xl border p-3 transition-colors"
             >
               <div className="min-w-0">
                 <p className="truncate text-sm font-medium">{t.name}</p>

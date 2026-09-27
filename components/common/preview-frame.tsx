@@ -32,7 +32,7 @@ export function PreviewFrame({
   return (
     <div
       ref={ref}
-      className="preview-light border-border relative w-full overflow-hidden rounded-lg border bg-white"
+      className="preview-light border-border relative w-full overflow-hidden rounded-lg border bg-white shadow-xs"
       style={{ aspectRatio: `${widthMm} / ${heightMm}` }}
     >
       {scale > 0 && (

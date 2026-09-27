@@ -1,15 +1,37 @@
+import Link from 'next/link'
+import { CircleCheckBig } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card'
 import { AuthBrand } from '@/features/auth/components/auth-brand'
 
 export default function VerifiedPage() {
   return (
-    <main className="flex min-h-screen items-center justify-center p-4">
-      <div className="w-full max-w-sm space-y-6">
+    <div className="w-full max-w-sm">
+      <div className="mb-6 flex justify-center lg:hidden">
         <AuthBrand />
-        <div className="bg-card rounded-xl border p-6 text-center">
-          <p className="text-lg font-semibold">Email verified</p>
-          <p className="text-muted-foreground mt-1 text-sm">You can sign in now</p>
-        </div>
       </div>
-    </main>
+      <Card>
+        <CardHeader className="justify-items-center text-center">
+          <span className="bg-primary/10 text-primary flex size-11 items-center justify-center rounded-full">
+            <CircleCheckBig className="size-5" />
+          </span>
+          <CardTitle className="text-[1.6rem]">Email verified</CardTitle>
+          <CardDescription>
+            Your email address is confirmed. You can sign in to your account now.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button size="lg" className="w-full" render={<Link href="/auth/signin" />}>
+            Continue to sign in
+          </Button>
+        </CardContent>
+      </Card>
+    </div>
   )
 }

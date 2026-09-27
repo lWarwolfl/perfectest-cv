@@ -3,7 +3,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useParams, useSearchParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowLeftRight, ChevronRight } from 'lucide-react'
+import {
+  AlignLeft,
+  ArrowLeft,
+  ArrowLeftRight,
+  Building2,
+  CalendarDays,
+  Check,
+  ChevronRight,
+  PenLine,
+  Tag,
+  UserRound,
+} from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 import { useShareLetter } from '@/features/share/share.hooks'
 import { ShareButton } from '@/components/common/share-button'
 import {
@@ -30,6 +42,7 @@ import {
 } from '@/components/cover-letter/letter-help-dialog'
 import { Button } from '@/components/ui/button'
 import { LabeledInput } from '@/components/ui/labeled'
+import { cn } from '@/lib/utils'
 import {
   SenderDetailsForm,
   DateForm,
@@ -48,6 +61,15 @@ const SECTION_TITLES: Record<SectionKey, string> = {
   subject: 'Subject',
   body: 'Body',
   signature: 'Signature',
+}
+
+const SECTION_ICONS: Record<SectionKey, LucideIcon> = {
+  sender: UserRound,
+  date: CalendarDays,
+  recipient: Building2,
+  subject: Tag,
+  body: AlignLeft,
+  signature: PenLine,
 }
 
 function printWithFileName(name: string) {
@@ -136,6 +158,11 @@ export default function LetterEditorPage() {
     markDirty()
   }
 
+  function patchDesign(patch: Partial<LetterDesign>) {
+    setDesign((d) => normalizeLetterDesign({ ...(d || undefined), ...patch }))
+    markDirty()
+  }
+
   function closeSection(save: boolean) {
     if (!save && letter) {
       setForm({ ...letter })
@@ -150,31 +177,48 @@ export default function LetterEditorPage() {
     day: 'numeric',
   })
 
-  const sections: { key: SectionKey; badge?: string; preview: string; placeholder?: boolean }[] = [
+  const sections: { key: SectionKey; badge?: string; preview: string; done: boolean }[] = [
     {
       key: 'sender',
       badge: form.senderPhotoImageId ? 'With photo' : undefined,
+      done: Boolean(form.senderName || form.senderJobTitle),
       preview: [form.senderName, form.senderJobTitle].filter(Boolean).join(' • ') || 'Not added',
     },
-    { key: 'date', preview: form.dateMode === 'custom' ? form.dateCustom || 'Not added' : today },
+    {
+      key: 'date',
+      done: true,
+      preview: form.dateMode === 'custom' ? form.dateCustom || 'Not added' : today,
+    },
     {
       key: 'recipient',
+      done: Boolean(form.recipientName || form.recipientCompany),
       preview:
         [form.recipientName, form.recipientCompany].filter(Boolean).join(' • ') || 'Not added',
     },
-    { key: 'subject', preview: form.subject || 'Not added', placeholder: !form.subject },
+    {
+      key: 'subject',
+      done: Boolean(form.subject),
+      preview: form.subject || 'Not added',
+    },
     {
       key: 'body',
       badge: `${(form.body || '').split(/\s+/).filter(Boolean).length} words`,
+      done: Boolean(form.body),
       preview:
         (form.body || '')
           .replace(/<[^>]*>/g, ' ')
           .trim()
           .slice(0, 80) || 'Not added',
-      placeholder: !form.body,
     },
-    { key: 'signature', preview: form.signatureName || form.senderName || 'Not added' },
+    {
+      key: 'signature',
+      done: Boolean(form.signatureName || form.senderName),
+      preview: form.signatureName || form.senderName || 'Not added',
+    },
   ]
+
+  const filled = sections.filter((s) => s.done).length
+  const ActiveIcon = activeSection ? SECTION_ICONS[activeSection] : null
 
   function handlePrint() {
     const name =
@@ -215,7 +259,6 @@ export default function LetterEditorPage() {
             }}
             onDownload={handlePrint}
             saveStatus={<AutosaveStatus />}
-            onHelp={() => setHelpOpen(true)}
             share={
               <ShareButton
                 className="h-8 text-sm"
@@ -229,7 +272,7 @@ export default function LetterEditorPage() {
         }
         sidebar={
           <div className="flex min-h-0 flex-1 flex-col">
-            <div className="bg-background sticky top-0 z-10 flex items-center gap-2 border-b p-3">
+            <div className="bg-background flex shrink-0 items-center gap-2 border-b px-3 py-2.5">
               <Button
                 variant="ghost"
                 size="icon-sm"
@@ -238,13 +281,30 @@ export default function LetterEditorPage() {
                     ? closeSection(false)
                     : setTab(tab === 'content' ? 'design' : 'content')
                 }
-                aria-label="Swap content/design"
+                aria-label={
+                  activeSection
+                    ? 'Back to all blocks'
+                    : tab === 'content'
+                      ? 'Switch to design settings'
+                      : 'Switch to content'
+                }
+                title={
+                  activeSection
+                    ? 'Back — unsaved changes in this block are discarded'
+                    : tab === 'content'
+                      ? 'Design settings'
+                      : 'Content'
+                }
               >
-                <ArrowLeftRight className="size-4" />
+                {activeSection ? (
+                  <ArrowLeft className="size-4" />
+                ) : (
+                  <ArrowLeftRight className="size-4" />
+                )}
               </Button>
               <div className="min-w-0 flex-1">
                 <LabeledInput
-                  label="Title"
+                  label="Letter title"
                   hideLabel
                   value={titleDraft}
                   onChange={(e) => setTitleDraft(e.target.value)}
@@ -265,15 +325,16 @@ export default function LetterEditorPage() {
             {tab === 'content' ? (
               activeSection ? (
                 <div className="flex min-h-0 flex-1 flex-col">
-                  <div className="flex items-center gap-2 border-b p-3">
+                  <div className="bg-background flex shrink-0 items-center gap-2 border-b px-3 py-2.5">
+                    {ActiveIcon && <ActiveIcon className="text-muted-foreground size-4 shrink-0" />}
                     <span className="min-w-0 flex-1 truncate text-sm font-semibold">
                       {SECTION_TITLES[activeSection]}
                     </span>
-                    <Button size="sm" onClick={() => closeSection(true)}>
-                      Save
-                    </Button>
                     <Button variant="outline" size="sm" onClick={() => closeSection(false)}>
                       Cancel
+                    </Button>
+                    <Button size="sm" onClick={() => closeSection(true)}>
+                      Save
                     </Button>
                   </div>
                   <div className="min-h-0 flex-1 overflow-y-auto p-3">
@@ -310,35 +371,69 @@ export default function LetterEditorPage() {
                   </div>
                 </div>
               ) : (
-                <div className="min-h-0 flex-1 overflow-y-auto p-3">
-                  <div className="space-y-2">
-                    {sections.map((s) => (
-                      <button
-                        key={s.key}
-                        type="button"
-                        onClick={() => setActiveSection(s.key)}
-                        className="group border-border bg-card hover:bg-muted/30 flex w-full cursor-pointer items-center justify-between rounded-xl border p-4 text-left shadow-sm transition-all"
-                      >
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2">
-                            <span className="text-foreground text-sm font-semibold">
-                              {SECTION_TITLES[s.key]}
-                            </span>
-                            {s.badge && (
-                              <span className="bg-muted text-muted-foreground rounded-full px-2 py-0.5 text-xs">
-                                {s.badge}
+                <div className="min-h-0 flex-1 overflow-y-auto">
+                  <div className="space-y-4 p-3">
+                    <div className="space-y-2 px-1">
+                      <div className="flex items-baseline justify-between gap-2">
+                        <p className="text-sm font-semibold">Letter blocks</p>
+                        <span className="text-muted-foreground text-xs">
+                          {filled} of {sections.length} ready
+                        </span>
+                      </div>
+                      <div className="bg-muted h-1 w-full overflow-hidden rounded-full">
+                        <div
+                          className="bg-primary h-full rounded-full transition-[width]"
+                          style={{ width: `${(filled / sections.length) * 100}%` }}
+                        />
+                      </div>
+                    </div>
+                    <ul className="space-y-2">
+                      {sections.map((s) => {
+                        const Icon = SECTION_ICONS[s.key]
+                        return (
+                          <li key={s.key}>
+                            <button
+                              type="button"
+                              onClick={() => setActiveSection(s.key)}
+                              className="group border-border bg-card hover:border-primary/40 hover:bg-muted/40 flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-2xl border p-3.5 text-left shadow-xs transition-colors"
+                            >
+                              <span className="bg-muted text-muted-foreground group-hover:bg-primary/10 group-hover:text-primary flex size-9 shrink-0 items-center justify-center rounded-xl transition-colors">
+                                <Icon className="size-4" />
                               </span>
-                            )}
-                          </div>
-                          <p
-                            className={`mt-0.5 line-clamp-1 pr-4 text-xs ${s.placeholder ? 'text-muted-foreground/60 italic' : 'text-muted-foreground'}`}
-                          >
-                            {s.preview}
-                          </p>
-                        </div>
-                        <ChevronRight className="text-muted-foreground group-hover:text-foreground size-4 shrink-0 transition-all group-hover:translate-x-0.5" />
-                      </button>
-                    ))}
+                              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                                <span className="flex items-center gap-2">
+                                  <span className="text-foreground text-sm font-semibold">
+                                    {SECTION_TITLES[s.key]}
+                                  </span>
+                                  {s.badge && (
+                                    <span className="bg-muted text-muted-foreground rounded-full px-2 py-0.5 text-[11px] font-medium">
+                                      {s.badge}
+                                    </span>
+                                  )}
+                                  {s.done ? (
+                                    <Check className="text-primary ml-auto size-3.5 shrink-0" />
+                                  ) : null}
+                                  <span className="sr-only">
+                                    {s.done ? 'Ready' : 'Not added yet'}
+                                  </span>
+                                </span>
+                                <span
+                                  className={cn(
+                                    'line-clamp-1 text-xs',
+                                    s.done
+                                      ? 'text-muted-foreground'
+                                      : 'text-muted-foreground/60 italic'
+                                  )}
+                                >
+                                  {s.preview}
+                                </span>
+                              </span>
+                              <ChevronRight className="text-muted-foreground size-4 shrink-0 transition-transform group-hover:translate-x-0.5" />
+                            </button>
+                          </li>
+                        )
+                      })}
+                    </ul>
                   </div>
                 </div>
               )
@@ -347,6 +442,7 @@ export default function LetterEditorPage() {
                 letterId={id}
                 design={design}
                 patchCustomization={patchCustomization}
+                onPatchDesign={patchDesign}
                 onCopyDetails={patchForm}
               />
             )}

@@ -200,8 +200,8 @@ export interface ColorCustomization {
 }
 
 export interface BorderCustomization {
-  width: { line: string; image: string; filled: string }
-  selectedStyle: 'none' | 'line' | 'filled' | 'image'
+  width: { line: string; filled: string }
+  selectedStyle: 'none' | 'line' | 'filled'
 }
 
 export interface HeaderCustomization {
@@ -236,9 +236,15 @@ export interface LinkCustomization {
 }
 
 export interface LayoutCustomization {
-  selected: 'one' | 'two' | 'mix'
+  selected: 'one' | 'two'
   detailsPosition: 'top' | 'left' | 'right'
-  two: { leftWidth: number; rightWidth: number; sectionDisplay: string; personalDetails: string }
+  two: {
+    leftWidth: number
+    rightWidth: number
+    sectionDisplay: string
+    personalDetails: string
+    divider?: boolean
+  }
   sectionOrder: {
     mix: string[]
     one: { sectionsSorted: string[] }
@@ -258,6 +264,9 @@ export interface HeadingCustomization {
     | 'zigZagLine'
     | 'dottedLine'
     | 'plain'
+    | 'sideBar'
+    | 'boxedOutline'
+    | 'doubleLine'
   icons: 'none' | 'filled' | 'outline'
   capitalization: 'uppercase' | 'capitalize'
 }
@@ -296,10 +305,8 @@ export interface SectionDisplay {
 
 export interface EntryLayoutCustomization {
   displayMode: 'dateLocationRight' | 'dateLocationLeft' | 'fullWidth' | 'dateContentLocation'
-  dateStyle: string
-  locationStyle: string
-  subtitleStyle: string
-  bodyIndentation: string
+  metaGap: number
+  metaWidth: number
   dateLocationOrder: 'dateLocation' | 'locationDate'
 }
 

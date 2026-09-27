@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils'
 import { Label } from '@/components/ui/label'
 
 function Field({ className, ...props }: React.ComponentProps<'div'>) {
-  return <div data-slot="field" className={cn('flex flex-col gap-1.5', className)} {...props} />
+  return <div data-slot="field" className={cn('flex flex-col gap-2', className)} {...props} />
 }
 
 function FieldLabel({ className, ...props }: React.ComponentProps<typeof Label>) {
@@ -20,7 +20,7 @@ function FieldError({
   const items = (errors || []).filter(Boolean) as React.ReactNode[]
   if (!items.length) return null
   return (
-    <ul className={cn('text-destructive mt-1 list-disc pl-4 text-sm', className)} {...props}>
+    <ul className={cn('text-destructive mt-0.5 text-[0.8rem]', className)} {...props}>
       {items.map((error, i) => (
         <li key={i}>{error}</li>
       ))}

@@ -4,8 +4,10 @@ import { useMemo, useState } from 'react'
 import { AlertTriangle, Bot, Check, ChevronDown, RefreshCcw, Search } from 'lucide-react'
 import { useMutation } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { Card, CardContent } from '@/components/ui/card'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Field, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Spinner } from '@/components/ui/spinner'
@@ -84,51 +86,73 @@ export function AiSettingsCard() {
     selected !== (saved?.model ?? '')
   const canFetch = /^https?:\/\//.test(url.trim()) && key.trim().length > 0
   const noModels = models.length === 0
+  const configured = !!(saved?.baseUrl && saved?.apiKey && saved?.model)
 
-  if (isLoading) return <Skeleton className="h-40 rounded-xl" />
+  if (isLoading) return <Skeleton className="h-64 rounded-2xl" />
 
   return (
     <Card>
-      <CardContent className="flex flex-1 flex-col gap-3">
-        <div className="flex items-center gap-2">
-          <span className="bg-primary/10 text-primary flex size-8 items-center justify-center rounded-lg">
+      <CardHeader>
+        <div className="flex items-start gap-3">
+          <span className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-xl">
             <Bot className="size-4" />
           </span>
-          <div className="flex-1">
-            <h3 className="text-sm leading-tight font-semibold">AI Connection</h3>
-            <p className="text-muted-foreground text-xs">
+          <div className="min-w-0 flex-1 space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <CardTitle className="text-sm">AI Connection</CardTitle>
+              <Badge
+                variant={configured ? 'outline' : 'destructive'}
+                className={cn(configured && 'border-primary/30 bg-primary/10 text-primary')}
+              >
+                {configured ? 'Configured' : 'Not configured'}
+              </Badge>
+            </div>
+            <CardDescription className="text-xs">
               OpenAI-compatible API endpoint used by the AI features.
-            </p>
+            </CardDescription>
           </div>
         </div>
-        <div className="space-y-2">
-          <label className="text-muted-foreground text-xs font-medium">API address</label>
+      </CardHeader>
+
+      <CardContent className="flex flex-1 flex-col gap-4">
+        <Field>
+          <FieldLabel htmlFor="ai-endpoint">API address</FieldLabel>
           <Input
+            id="ai-endpoint"
             name="ai-endpoint"
             placeholder="https://api.openai.com/v1"
             value={url}
             autoComplete="new-password"
             onChange={(e) => setBaseUrl(e.target.value)}
           />
-          <div className="flex flex-wrap gap-1">
-            {AI_PRESETS.map(([label, base]) => (
-              <button
-                key={label}
-                type="button"
-                className={cn(
-                  'border-input hover:bg-muted rounded-full border px-2 py-0.5 text-[11px]',
-                  url === base && 'bg-primary/10 border-primary text-primary'
-                )}
-                onClick={() => setBaseUrl(base)}
-              >
-                {label}
-              </button>
-            ))}
+          <div className="flex flex-wrap gap-1.5">
+            {AI_PRESETS.map(([label, base]) => {
+              const active = url === base
+              return (
+                <button
+                  key={label}
+                  type="button"
+                  title={base}
+                  aria-pressed={active}
+                  onClick={() => setBaseUrl(base)}
+                  className={cn(
+                    'h-9 rounded-xl border px-3 text-xs font-medium transition-colors',
+                    active
+                      ? 'border-primary/40 bg-primary/10 text-primary'
+                      : 'border-border text-muted-foreground hover:bg-muted hover:text-foreground'
+                  )}
+                >
+                  {label}
+                </button>
+              )
+            })}
           </div>
-        </div>
-        <div className="space-y-2">
-          <label className="text-muted-foreground text-xs font-medium">API secret</label>
+        </Field>
+
+        <Field>
+          <FieldLabel htmlFor="ai-secret">API secret</FieldLabel>
           <Input
+            id="ai-secret"
             type="password"
             name="ai-secret"
             placeholder="sk-..."
@@ -136,20 +160,23 @@ export function AiSettingsCard() {
             autoComplete="new-password"
             onChange={(e) => setApiKey(e.target.value)}
           />
-          <p className="text-muted-foreground text-[11px]">
+          <p className="text-muted-foreground text-[11px] text-pretty">
             Kept only in your browser as a secure cookie — never stored on our servers or in our
             database. Clearing your browser data deletes it, so keep a copy of your key.
           </p>
-        </div>
-        <div className="space-y-2">
-          <label className="text-muted-foreground text-xs font-medium">Model</label>
+        </Field>
+
+        <Field>
+          <FieldLabel htmlFor="ai-model">Model</FieldLabel>
           <div className="flex gap-2">
             <Popover open={modelsOpen} onOpenChange={setModelsOpen}>
               <PopoverTrigger
                 render={
                   <Button
+                    id="ai-model"
+                    aria-label="Choose model"
                     variant="outline"
-                    className="w-full min-w-0 flex-1 justify-between font-normal"
+                    className="min-w-0 flex-1 justify-between font-normal"
                     disabled={!models.length}
                   >
                     <span className={cn('truncate', !selected && 'text-muted-foreground')}>
@@ -161,9 +188,10 @@ export function AiSettingsCard() {
               />
               <PopoverContent className="w-80 p-0">
                 <div className="border-border/60 flex items-center gap-2 border-b px-2.5 py-2">
-                  <Search className="text-muted-foreground size-3.5" />
+                  <Search className="text-muted-foreground size-3.5 shrink-0" />
                   <input
                     autoFocus
+                    aria-label="Search models"
                     className="placeholder:text-muted-foreground w-full bg-transparent text-sm outline-none"
                     placeholder="Search models..."
                     value={filter}
@@ -200,19 +228,15 @@ export function AiSettingsCard() {
               disabled={!canFetch || fetchModels.isPending}
               onClick={() => fetchModels.mutate()}
             >
-              {fetchModels.isPending ? (
-                <Spinner className="size-4" />
-              ) : (
-                <RefreshCcw className="size-4" />
-              )}
+              {fetchModels.isPending ? <Spinner className="size-4" /> : <RefreshCcw className="size-4" />}
               Fetch
             </Button>
           </div>
           {noModels && !selected && (
             <p className="text-muted-foreground flex items-start gap-1.5 text-[11px]">
-              <AlertTriangle className="mt-0.5 size-3 shrink-0 text-amber-500" />
+              <AlertTriangle className="mt-0.5 size-3 shrink-0" />
               {modelError ||
-                'No models fetched yet — enter your API address and secret, then click "Fetch models".'}
+                'No models fetched yet — enter your API address and secret, then click "Fetch".'}
             </p>
           )}
           {modelError && !noModels && (
@@ -221,23 +245,23 @@ export function AiSettingsCard() {
               {modelError}
             </p>
           )}
-        </div>
-        {!canFetch || !selected ? (
-          <Button className="mt-auto w-full" disabled>
-            Save connection
-          </Button>
-        ) : (
+        </Field>
+
+        <div className="mt-auto flex flex-col gap-2">
           <Button
-            className="mt-auto w-full"
-            disabled={!dirty || save.isPending}
-            onClick={() =>
-              save.mutate({ baseUrl: url.trim(), apiKey: key.trim(), model: selected })
-            }
+            className="w-full"
+            disabled={!canFetch || !selected || !dirty || save.isPending}
+            onClick={() => save.mutate({ baseUrl: url.trim(), apiKey: key.trim(), model: selected })}
           >
             {save.isPending ? <Spinner className="size-4" /> : <Check className="size-4" />}
             Save connection
           </Button>
-        )}
+          <p className="text-muted-foreground text-[11px]">
+            {dirty
+              ? 'Unsaved changes — save to use them on the AI Tools page.'
+              : 'These settings are used by every tool on the AI Tools page.'}
+          </p>
+        </div>
       </CardContent>
     </Card>
   )

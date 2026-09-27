@@ -192,11 +192,18 @@ export function EntryForm({
   if (sectionType === 'work') {
     const e = entry.data as Extract<EntryData, { type: 'work' }>
     return (
-      <div className="space-y-2 rounded-lg border p-3">
+      <div className="bg-card space-y-2.5 rounded-xl border p-3.5">
         <div className="flex items-center justify-between">
           <span className="text-muted-foreground text-xs font-medium">Role</span>
-          <Button variant="ghost" size="icon-sm" aria-label="Delete entry" onClick={onDelete}>
-            <Trash2 className="size-3" />
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="text-muted-foreground hover:text-destructive"
+            aria-label="Delete entry"
+            title="Delete entry"
+            onClick={onDelete}
+          >
+            <Trash2 className="size-3.5" />
           </Button>
         </div>
         <TitleInput label="Job title" value={e.jobTitle} onChange={(v) => up({ jobTitle: v })} />
@@ -273,11 +280,18 @@ export function EntryForm({
   if (sectionType === 'education') {
     const e = entry.data as Extract<EntryData, { type: 'education' }>
     return (
-      <div className="space-y-2 rounded-lg border p-3">
+      <div className="bg-card space-y-2.5 rounded-xl border p-3.5">
         <div className="flex items-center justify-between">
           <span className="text-muted-foreground text-xs font-medium">Education</span>
-          <Button variant="ghost" size="icon-sm" aria-label="Delete entry" onClick={onDelete}>
-            <Trash2 className="size-3" />
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="text-muted-foreground hover:text-destructive"
+            aria-label="Delete entry"
+            title="Delete entry"
+            onClick={onDelete}
+          >
+            <Trash2 className="size-3.5" />
           </Button>
         </div>
         <TitleInput label="Degree" value={e.degree} onChange={(v) => up({ degree: v })} />
@@ -342,7 +356,7 @@ export function EntryForm({
   if (sectionType === 'skill') {
     const e = entry.data as SkillEntry
     return (
-      <div className="space-y-2 rounded-lg border p-3">
+      <div className="bg-card space-y-2.5 rounded-xl border p-3.5">
         <Field>
           <FieldLabel htmlFor="skill-name">Skill</FieldLabel>
           <div className="flex items-center gap-2">
@@ -352,8 +366,15 @@ export function EntryForm({
               value={e.skill}
               onChange={(v) => up({ skill: v.target.value } as Partial<EntryData>)}
             />
-            <Button variant="ghost" size="icon-sm" aria-label="Delete entry" onClick={onDelete}>
-              <Trash2 className="size-3" />
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              className="text-muted-foreground hover:text-destructive"
+              aria-label="Delete entry"
+              title="Delete entry"
+              onClick={onDelete}
+            >
+              <Trash2 className="size-3.5" />
             </Button>
           </div>
         </Field>
@@ -368,7 +389,7 @@ export function EntryForm({
   if (sectionType === 'language') {
     const e = entry.data as LanguageEntry
     return (
-      <div className="space-y-2 rounded-lg border p-3">
+      <div className="bg-card space-y-2.5 rounded-xl border p-3.5">
         <Field>
           <FieldLabel htmlFor="language-name">Language</FieldLabel>
           <div className="flex items-center gap-2">
@@ -378,8 +399,15 @@ export function EntryForm({
               value={e.language}
               onChange={(v) => up({ language: v.target.value } as Partial<EntryData>)}
             />
-            <Button variant="ghost" size="icon-sm" aria-label="Delete entry" onClick={onDelete}>
-              <Trash2 className="size-3" />
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              className="text-muted-foreground hover:text-destructive"
+              aria-label="Delete entry"
+              title="Delete entry"
+              onClick={onDelete}
+            >
+              <Trash2 className="size-3.5" />
             </Button>
           </div>
         </Field>
@@ -395,11 +423,18 @@ export function EntryForm({
   if (sectionType === 'interest') {
     const e = entry.data as Extract<EntryData, { type: 'interest' }>
     return (
-      <div className="space-y-2 rounded-lg border p-3">
+      <div className="bg-card space-y-2.5 rounded-xl border p-3.5">
         <div className="flex items-center justify-between">
           <span className="text-muted-foreground text-xs font-medium">Interest</span>
-          <Button variant="ghost" size="icon-sm" aria-label="Delete entry" onClick={onDelete}>
-            <Trash2 className="size-3" />
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="text-muted-foreground hover:text-destructive"
+            aria-label="Delete entry"
+            title="Delete entry"
+            onClick={onDelete}
+          >
+            <Trash2 className="size-3.5" />
           </Button>
         </div>
         <TitleInput
@@ -420,11 +455,18 @@ export function EntryForm({
   if (sectionType === 'project') {
     const e = entry.data as Extract<EntryData, { type: 'project' }>
     return (
-      <div className="space-y-2 rounded-lg border p-3">
+      <div className="bg-card space-y-2.5 rounded-xl border p-3.5">
         <div className="flex items-center justify-between">
           <span className="text-muted-foreground text-xs font-medium">Project</span>
-          <Button variant="ghost" size="icon-sm" aria-label="Delete entry" onClick={onDelete}>
-            <Trash2 className="size-3" />
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="text-muted-foreground hover:text-destructive"
+            aria-label="Delete entry"
+            title="Delete entry"
+            onClick={onDelete}
+          >
+            <Trash2 className="size-3.5" />
           </Button>
         </div>
         <TitleInput
@@ -496,11 +538,18 @@ export function EntryForm({
   if (sectionType === 'certificate') {
     const e = entry.data as Extract<EntryData, { type: 'certificate' }>
     return (
-      <div className="space-y-2 rounded-lg border p-3">
+      <div className="bg-card space-y-2.5 rounded-xl border p-3.5">
         <div className="flex items-center justify-between">
           <span className="text-muted-foreground text-xs font-medium">Certificate</span>
-          <Button variant="ghost" size="icon-sm" aria-label="Delete entry" onClick={onDelete}>
-            <Trash2 className="size-3" />
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="text-muted-foreground hover:text-destructive"
+            aria-label="Delete entry"
+            title="Delete entry"
+            onClick={onDelete}
+          >
+            <Trash2 className="size-3.5" />
           </Button>
         </div>
         <TitleInput
@@ -538,11 +587,18 @@ export function EntryForm({
     }
   >
   return (
-    <div className="space-y-2 rounded-lg border p-3">
+    <div className="bg-card space-y-2.5 rounded-xl border p-3.5">
       <div className="flex items-center justify-between">
         <span className="text-muted-foreground text-xs font-medium">Entry</span>
-        <Button variant="ghost" size="icon-sm" aria-label="Delete entry" onClick={onDelete}>
-          <Trash2 className="size-3" />
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          className="text-muted-foreground hover:text-destructive"
+          aria-label="Delete entry"
+          title="Delete entry"
+          onClick={onDelete}
+        >
+          <Trash2 className="size-3.5" />
         </Button>
       </div>
       {'title' in e && (

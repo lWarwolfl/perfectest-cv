@@ -20,7 +20,7 @@ export function LogoutButton() {
     <>
       <Button
         variant="ghost"
-        size="icon"
+        size="icon-sm"
         onClick={() => setOpen(true)}
         disabled={signOut.isPending}
         aria-label="Logout"

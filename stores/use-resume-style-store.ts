@@ -28,6 +28,7 @@ interface ResumeStyleState {
   patchEntryLayout: (patch: Partial<Customization['entryLayout']>) => void
   patchRegional: (patch: Partial<Customization['regional']>) => void
   patchApplyAccentColor: (patch: Partial<Customization['applyAccentColor']>) => void
+  applyPatch: (patch: Partial<Customization>) => void
   patchExpert: (patch: Partial<Customization['expert']>) => void
   patchAdvanced: (patch: Partial<Customization['advanced']>) => void
 }
@@ -138,6 +139,11 @@ export const useResumeStyleStore = create<ResumeStyleState>()(
             ...s.customization,
             applyAccentColor: { ...s.customization.applyAccentColor, ...patch },
           },
+          revision: s.revision + 1,
+        })),
+      applyPatch: (patch) =>
+        set((s) => ({
+          customization: { ...s.customization, ...patch },
           revision: s.revision + 1,
         })),
       patchExpert: (patch) =>

@@ -93,6 +93,42 @@ export default function TemplateLayoutSettings({
   }
 
   const two = customization.layout.two
+  const sectionOrder = customization.layout.sectionOrder
+
+  function columnsNow(): { leftSectionsSorted: string[]; rightSectionsSorted: string[] } {
+    const current = sectionOrder?.two
+    if (
+      current &&
+      (current.leftSectionsSorted.length > 0 || current.rightSectionsSorted.length > 0)
+    ) {
+      return current
+    }
+    const half = Math.ceil(sections.length / 2)
+    return {
+      leftSectionsSorted: sections.slice(0, half).map((s) => s.id),
+      rightSectionsSorted: sections.slice(half).map((s) => s.id),
+    }
+  }
+
+  function columnOf(sectionId: string): 'left' | 'right' {
+    const current = sectionOrder?.two
+    if (current?.leftSectionsSorted.includes(sectionId)) return 'left'
+    if (current?.rightSectionsSorted.includes(sectionId)) return 'right'
+    return columnsNow().leftSectionsSorted.includes(sectionId) ? 'left' : 'right'
+  }
+
+  function setColumn(sectionId: string, side: 'left' | 'right') {
+    const current = columnsNow()
+    const left = current.leftSectionsSorted.filter((id) => id !== sectionId)
+    const right = current.rightSectionsSorted.filter((id) => id !== sectionId)
+    ;(side === 'left' ? left : right).push(sectionId)
+    onPatch({
+      sectionOrder: {
+        ...sectionOrder,
+        two: { leftSectionsSorted: left, rightSectionsSorted: right },
+      },
+    })
+  }
 
   return (
     <CustomizeCard
@@ -147,6 +183,52 @@ export default function TemplateLayoutSettings({
             <span className="text-foreground w-16 text-right text-sm font-semibold">
               {two.leftWidth}/{two.rightWidth}
             </span>
+          </div>
+          <div className="flex items-center justify-between pt-1">
+            <Label htmlFor="layout-column-divider" className="cursor-pointer text-sm">
+              Divider between columns
+            </Label>
+            <Switch
+              id="layout-column-divider"
+              checked={Boolean(two.divider)}
+              onCheckedChange={(v) => onPatch({ two: { ...two, divider: v } })}
+            />
+          </div>
+        </div>
+      )}
+      {showLayoutOptions && customization.layout.selected === 'two' && sections.length > 0 && (
+        <div className="space-y-2">
+          <Label className="text-muted-foreground text-xs">Which column each section sits in</Label>
+          <div className="space-y-1.5">
+            {sections.map((section) => {
+              const side = columnOf(section.id)
+              return (
+                <div
+                  key={section.id}
+                  className="border-border bg-card flex items-center gap-2 rounded-lg border px-3 py-1.5"
+                >
+                  <span className="flex-1 truncate text-sm">{section.displayName}</span>
+                  <div className="bg-muted flex rounded-lg p-0.5">
+                    {(['left', 'right'] as const).map((s) => (
+                      <button
+                        key={s}
+                        type="button"
+                        aria-label={`Move ${section.displayName} to ${s} column`}
+                        aria-pressed={side === s}
+                        onClick={() => setColumn(section.id, s)}
+                        className={`rounded-md px-2 py-1 text-xs font-medium capitalize transition-colors ${
+                          side === s
+                            ? 'bg-card text-foreground shadow-xs'
+                            : 'text-muted-foreground hover:text-foreground'
+                        }`}
+                      >
+                        {s}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )
+            })}
           </div>
         </div>
       )}

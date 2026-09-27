@@ -17,15 +17,12 @@ import { useListResumes } from '@/features/resume/hooks/resume.hooks'
 import { useListLetters } from '@/features/letter/hooks/letter.hooks'
 import type { TTrackerCard } from '@/drizzle/schema'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-  DialogFooter,
-} from '@/components/ui/dialog'
+import { Badge } from '@/components/ui/badge'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Input } from '@/components/ui/input'
+import { Skeleton } from '@/components/ui/skeleton'
+import { ScrollArea } from '@/components/ui/scroll-area'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import {
   Select,
   SelectContent,
@@ -33,17 +30,57 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { Badge } from '@/components/ui/badge'
-import { Skeleton } from '@/components/ui/skeleton'
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { LabeledInput, LabeledTextarea } from '@/components/ui/labeled'
-import { ScrollArea } from '@/components/ui/scroll-area'
-import { Input } from '@/components/ui/input'
-import { Plus, Search, Trash2, ExternalLink, X } from 'lucide-react'
 import { ColorPicker } from '@/components/ui/color-picker'
+import { PageHeader } from '@/components/common/page-header'
+import { EmptyState } from '@/components/common/empty-state'
 import { CreateCard } from '@/components/common/create-card'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
+import {
+  Banknote,
+  Briefcase,
+  Calendar,
+  ExternalLink,
+  FileText,
+  Mail,
+  MoreVertical,
+  Pencil,
+  Plus,
+  Search,
+  SearchX,
+  Trash2,
+  X,
+} from 'lucide-react'
 
 type TrackerData = Awaited<ReturnType<typeof getTrackerAction>>
+type Todo = { id: string; todo: string; done: boolean }
+
+function SectionLabel({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="text-muted-foreground text-[11px] font-semibold tracking-wider uppercase">
+      {children}
+    </p>
+  )
+}
+
+function formatApplied(value?: string) {
+  if (!value) return ''
+  const date = new Date(value)
+  return isNaN(date.getTime()) ? value : date.toLocaleDateString()
+}
 
 function CardEditor({
   card,
@@ -90,45 +127,45 @@ function CardEditor({
     if (card) setForm({ ...card })
   }, [card])
 
+  const todos = (form.todos as Todo[]) || []
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>{card?.id ? 'Edit Job' : 'Add Job'}</DialogTitle>
+          <DialogTitle>{card?.id ? 'Edit job' : 'Add job'}</DialogTitle>
         </DialogHeader>
-        <div className="-mx-4 max-h-[60vh] space-y-3 overflow-y-auto px-4 py-1">
-          <LabeledInput
-            label="Company"
-            placeholder="Company"
-            value={(form.company as string) || ''}
-            onChange={(e) => setForm({ ...form, company: e.target.value })}
-          />
-          <LabeledInput
-            label="Job title"
-            placeholder="Job Title"
-            value={(form.jobTitle as string) || ''}
-            onChange={(e) => setForm({ ...form, jobTitle: e.target.value })}
-          />
-          <div className="flex gap-2">
+        <div className="max-h-[60vh] space-y-4 overflow-y-auto pr-1">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <LabeledInput
+              label="Company"
+              placeholder="Company"
+              value={(form.company as string) || ''}
+              onChange={(e) => setForm({ ...form, company: e.target.value })}
+            />
+            <LabeledInput
+              label="Job title"
+              placeholder="Job Title"
+              value={(form.jobTitle as string) || ''}
+              onChange={(e) => setForm({ ...form, jobTitle: e.target.value })}
+            />
             <LabeledInput
               label="Location"
               placeholder="Location"
               value={(form.location as string) || ''}
               onChange={(e) => setForm({ ...form, location: e.target.value })}
-              className="flex-1"
             />
             <LabeledInput
               label="Salary"
               placeholder="Salary"
               value={(form.salary as string) || ''}
               onChange={(e) => setForm({ ...form, salary: e.target.value })}
-              className="w-28"
             />
           </div>
           <LabeledInput
             label="Job URL"
             type="url"
-            placeholder="Job URL"
+            placeholder="https://..."
             value={(form.link as string) || ''}
             onChange={(e) => setForm({ ...form, link: e.target.value })}
           />
@@ -160,101 +197,105 @@ function CardEditor({
             onChange={(e) => setForm({ ...form, notes: e.target.value })}
             className="min-h-[60px]"
           />
-          <div className="bg-border h-px" />
-          <p className="text-muted-foreground text-xs font-medium">What I sent</p>
-          <div>
-            <p className="mb-1 text-xs" id="card-resume-version">
-              Resume version
-            </p>
-            <Select
-              value={(form.resumeVersionId as string) || ''}
-              onValueChange={(v) => setForm({ ...form, resumeVersionId: v || null })}
-            >
-              <SelectTrigger aria-labelledby="card-resume-version">
-                <SelectValue placeholder="None" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="">None</SelectItem>
-                {resumes.map((r) => (
-                  <SelectItem key={r.id} value={r.id}>
-                    {r.title}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div>
-            <p className="mb-1 text-xs" id="card-letter-version">
-              Cover letter version
-            </p>
-            <Select
-              value={(form.coverLetterVersionId as string) || ''}
-              onValueChange={(v) => setForm({ ...form, coverLetterVersionId: v || null })}
-            >
-              <SelectTrigger aria-labelledby="card-letter-version">
-                <SelectValue placeholder="None" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="">None</SelectItem>
-                {letters.map((l) => (
-                  <SelectItem key={l.id} value={l.id}>
-                    {l.title}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="bg-border h-px" />
-          <p className="text-muted-foreground text-xs font-medium">To-Dos</p>
-          {((form.todos as { id: string; todo: string; done: boolean }[]) || []).map((todo, i) => (
-            <div key={todo.id} className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                checked={todo.done}
-                onChange={() => {
-                  const todos = [...(form.todos as { id: string; todo: string; done: boolean }[])]
-                  todos[i] = { ...todo, done: !todo.done }
-                  setForm({ ...form, todos })
-                }}
-                aria-label={`Todo ${i + 1} done`}
-              />
-              <LabeledInput
-                label={`Todo ${i + 1}`}
-                hideLabel
-                value={todo.todo}
-                onChange={(e) => {
-                  const todos = [...(form.todos as { id: string; todo: string; done: boolean }[])]
-                  todos[i] = { ...todo, todo: e.target.value }
-                  setForm({ ...form, todos })
-                }}
-                className="flex-1"
-              />
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label={`Delete todo ${i + 1}`}
-                onClick={() =>
-                  setForm({ ...form, todos: (form.todos || []).filter((_, j) => j !== i) })
-                }
-              >
-                <Trash2 className="size-3" />
-              </Button>
+
+          <div className="space-y-3 pt-1">
+            <SectionLabel>What I sent</SectionLabel>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <p className="mb-1.5 text-xs font-medium" id="card-resume-version">
+                  Resume version
+                </p>
+                <Select
+                  value={(form.resumeVersionId as string) || ''}
+                  onValueChange={(v) => setForm({ ...form, resumeVersionId: v || null })}
+                >
+                  <SelectTrigger aria-labelledby="card-resume-version" className="w-full">
+                    <SelectValue placeholder="None" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="">None</SelectItem>
+                    {resumes.map((r) => (
+                      <SelectItem key={r.id} value={r.id}>
+                        {r.title}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <p className="mb-1.5 text-xs font-medium" id="card-letter-version">
+                  Cover letter version
+                </p>
+                <Select
+                  value={(form.coverLetterVersionId as string) || ''}
+                  onValueChange={(v) => setForm({ ...form, coverLetterVersionId: v || null })}
+                >
+                  <SelectTrigger aria-labelledby="card-letter-version" className="w-full">
+                    <SelectValue placeholder="None" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="">None</SelectItem>
+                    {letters.map((l) => (
+                      <SelectItem key={l.id} value={l.id}>
+                        {l.title}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
-          ))}
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() =>
-              setForm({
-                ...form,
-                todos: [...(form.todos || []), { id: uid(), todo: '', done: false }],
-              })
-            }
-          >
-            <Plus className="mr-1 size-3" /> Add to-do
-          </Button>
+          </div>
+
+          <div className="space-y-2 pt-1">
+            <SectionLabel>To-dos</SectionLabel>
+            {todos.map((todo, i) => (
+              <div key={todo.id} className="flex items-center gap-2">
+                <Checkbox
+                  checked={todo.done}
+                  onCheckedChange={() => {
+                    const next = [...todos]
+                    next[i] = { ...todo, done: !todo.done }
+                    setForm({ ...form, todos: next })
+                  }}
+                  aria-label={`Mark to-do ${i + 1} done`}
+                />
+                <LabeledInput
+                  label={`Todo ${i + 1}`}
+                  hideLabel
+                  value={todo.todo}
+                  onChange={(e) => {
+                    const next = [...todos]
+                    next[i] = { ...todo, todo: e.target.value }
+                    setForm({ ...form, todos: next })
+                  }}
+                  className="flex-1"
+                />
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  className="size-10 shrink-0 md:size-8"
+                  aria-label={`Delete to-do ${i + 1}`}
+                  onClick={() => setForm({ ...form, todos: todos.filter((_, j) => j !== i) })}
+                >
+                  <Trash2 className="size-3.5" />
+                </Button>
+              </div>
+            ))}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() =>
+                setForm({ ...form, todos: [...todos, { id: uid(), todo: '', done: false }] })
+              }
+            >
+              <Plus className="size-3.5" /> Add to-do
+            </Button>
+          </div>
         </div>
         <DialogFooter>
+          <Button variant="ghost" onClick={() => onOpenChange(false)}>
+            Cancel
+          </Button>
           <Button onClick={() => save.mutate({ ...form, id: card?.id })} disabled={save.isPending}>
             {save.isPending ? 'Saving...' : 'Save'}
           </Button>
@@ -277,9 +318,11 @@ export default function TrackerPage() {
   const [cardOpen, setCardOpen] = useState(false)
   const [dragOver, setDragOver] = useState<string | null>(null)
   const [view, setView] = useState<'board' | 'table'>('board')
-  const [confirmDelete, setConfirmDelete] = useState<
-    { kind: 'card' | 'column'; id: string; title: string } | null
-  >(null)
+  const [confirmDelete, setConfirmDelete] = useState<{
+    kind: 'card' | 'column'
+    id: string
+    title: string
+  } | null>(null)
 
   const moveCard = useMutation({
     mutationFn: ({
@@ -366,14 +409,21 @@ export default function TrackerPage() {
     }
   }
 
+  const allCards = tracker?.cards || []
+  const columns = tracker?.columns || []
+
   function openCardEditor(card: Partial<TTrackerCard>, colId: string) {
     setEditingCard(card)
     setEditingCol(colId)
     setCardOpen(true)
   }
 
-  const allCards = tracker?.cards || []
-  const columns = tracker?.columns || []
+  function openNewCard(colId?: string) {
+    setEditingCard({})
+    setEditingCol(colId || columns[0]?.id)
+    setCardOpen(true)
+  }
+
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
   const [tagFilter, setTagFilter] = useState('all')
@@ -404,45 +454,24 @@ export default function TrackerPage() {
   }
 
   return (
-    <div className="flex h-full flex-col gap-4">
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-semibold">Job Tracker</h1>
-        <div className="flex gap-2">
-          <Button
-            variant={view === 'board' ? 'default' : 'outline'}
-            size="sm"
-            onClick={() => setView('board')}
-          >
-            Board
-          </Button>
-          <Button
-            variant={view === 'table' ? 'default' : 'outline'}
-            size="sm"
-            onClick={() => setView('table')}
-          >
-            Table
-          </Button>
-          <Dialog>
-            <DialogTrigger
-              render={
-                <Button
-                  size="sm"
-                  onClick={() => {
-                    setEditingCard({})
-                    setEditingCol(columns[0]?.id)
-                    setCardOpen(true)
-                  }}
-                >
-                  <Plus className="mr-1 size-3" /> Add Job
-                </Button>
-              }
-            />
-          </Dialog>
-        </div>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        title="Job Tracker"
+        description="Every application you are chasing, grouped by stage. Drag cards between columns as things move."
+      >
+        <Tabs value={view} onValueChange={(v) => setView(v as 'board' | 'table')}>
+          <TabsList aria-label="Tracker view">
+            <TabsTrigger value="board">Board</TabsTrigger>
+            <TabsTrigger value="table">Table</TabsTrigger>
+          </TabsList>
+        </Tabs>
+        <Button onClick={() => openNewCard()}>
+          <Plus className="size-4" /> Add job
+        </Button>
+      </PageHeader>
 
-      <div className="flex shrink-0 flex-wrap items-center gap-2">
-        <div className="relative w-full sm:w-56">
+      <div className="border-border bg-card/80 sticky top-[3.4rem] z-20 flex flex-wrap items-center gap-2 rounded-2xl border p-2 shadow-xs backdrop-blur-md md:top-4">
+        <div className="relative min-w-[10rem] flex-1 sm:max-w-xs">
           <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
           <Input
             value={search}
@@ -453,11 +482,11 @@ export default function TrackerPage() {
           />
         </div>
         <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v ?? 'all')}>
-          <SelectTrigger aria-label="Status" className="w-40">
-            <SelectValue placeholder="All statuses" />
+          <SelectTrigger aria-label="Filter by stage" className="w-32 sm:w-40">
+            <SelectValue placeholder="All stages" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All statuses</SelectItem>
+            <SelectItem value="all">All stages</SelectItem>
             {columns.map((c) => (
               <SelectItem key={c.id} value={c.id}>
                 {c.name}
@@ -466,7 +495,7 @@ export default function TrackerPage() {
           </SelectContent>
         </Select>
         <Select value={tagFilter} onValueChange={(v) => setTagFilter(v ?? 'all')}>
-          <SelectTrigger aria-label="Tag" className="w-36">
+          <SelectTrigger aria-label="Filter by tag" className="w-28 sm:w-36">
             <SelectValue placeholder="All tags" />
           </SelectTrigger>
           <SelectContent>
@@ -479,52 +508,53 @@ export default function TrackerPage() {
           </SelectContent>
         </Select>
         {hasFilter && (
-          <Button variant="ghost" size="sm" onClick={clearFilters}>
-            <X className="size-3" /> Clear
+          <Button variant="ghost" onClick={clearFilters}>
+            <X className="size-4" /> Clear
           </Button>
         )}
-        {hasFilter && (
-          <span className="text-muted-foreground text-xs">
-            {visibleCards.length} of {allCards.length} jobs
-          </span>
-        )}
+        <span className="text-muted-foreground ml-auto text-xs tabular-nums">
+          {hasFilter
+            ? `${visibleCards.length} of ${allCards.length} jobs`
+            : `${allCards.length} ${allCards.length === 1 ? 'job' : 'jobs'}`}
+        </span>
       </div>
 
       {view === 'board' ? (
-        <div className="-mx-3 flex min-h-0 flex-1 gap-4 overflow-x-auto px-3 pb-2">
+        <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 md:-mx-7 md:h-[calc(100dvh-13.5rem)] md:min-h-[24rem] md:snap-none md:px-7">
           {isLoading
             ? Array.from({ length: 4 }, (_, i) => (
-                <Skeleton key={i} className="w-72 shrink-0 rounded-lg" />
-              ))
-            : shownColumns.map((col) => (
                 <div
-                  key={col.id}
-                  className={cn(
-                    'bg-muted ring-1 ring-transparent transition-colors ring-inset',
-                    'flex w-72 shrink-0 flex-col rounded-lg',
-                    dragOver === col.id && 'bg-accent ring-primary/40'
-                  )}
-                  onDragOver={(e) => {
-                    e.preventDefault()
-                    setDragOver(col.id)
-                  }}
-                  onDragLeave={(e) => {
-                    if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragOver(null)
-                  }}
-                  onDrop={(e) => handleDrop(e, col.id)}
+                  key={i}
+                  className="bg-muted/40 flex w-[17rem] shrink-0 flex-col gap-2 rounded-2xl p-3 md:w-72"
                 >
-                  <div
-                    className="flex items-center justify-between px-3 py-2"
-                    style={col.color ? { borderBottom: `3px solid ${col.color}` } : undefined}
+                  <Skeleton className="h-4 w-28" />
+                  <Skeleton className="h-20 w-full rounded-xl" />
+                  <Skeleton className="h-20 w-full rounded-xl" />
+                </div>
+              ))
+            : shownColumns.map((col) => {
+                const colCards = (col.cardIds || [])
+                  .map((id) => visibleCards.find((c) => c.id === id))
+                  .filter((c): c is TTrackerCard => !!c)
+                const total = col.cardIds?.length || 0
+                return (
+                  <section
+                    key={col.id}
+                    aria-label={col.name}
+                    className={cn(
+                      'bg-muted/40 border-border/70 flex w-[17rem] shrink-0 snap-start flex-col rounded-2xl border transition-colors md:w-72',
+                      dragOver === col.id && 'border-primary bg-primary/5'
+                    )}
+                    onDragOver={(e) => {
+                      e.preventDefault()
+                      setDragOver(col.id)
+                    }}
+                    onDragLeave={(e) => {
+                      if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragOver(null)
+                    }}
+                    onDrop={(e) => handleDrop(e, col.id)}
                   >
-                    <span className="text-sm font-medium">
-                      {col.name}{' '}
-                      <span className="text-muted-foreground">
-                        ({(col.cardIds || []).filter((id) => visibleCards.some((c) => c.id === id)).length}
-                        {hasFilter ? `/${col.cardIds?.length || 0}` : ''})
-                      </span>
-                    </span>
-                    <div className="flex gap-1">
+                    <div className="flex items-center gap-1.5 px-2.5 pt-2.5 pb-2">
                       <ColorPicker
                         value={col.color || '#6366f1'}
                         onChange={(hex) => {
@@ -535,164 +565,313 @@ export default function TrackerPage() {
                             qc.invalidateQueries({ queryKey: [QUERY_KEYS.TRACKERS] })
                           )
                         }}
+                        className="border-background size-10 shrink-0 rounded-full border-2 shadow-sm md:size-7"
                       />
+                      <h2 className="min-w-0 flex-1 truncate text-sm font-semibold">{col.name}</h2>
+                      <span className="border-border bg-background text-muted-foreground shrink-0 rounded-full border px-1.5 py-0.5 text-[11px] font-semibold tabular-nums">
+                        {colCards.length}
+                        {hasFilter && total !== colCards.length ? `/${total}` : ''}
+                      </span>
                       <Button
                         variant="ghost"
                         size="icon-sm"
-                        onClick={() => {
-                          setEditingCard({})
-                          setEditingCol(col.id)
-                          setCardOpen(true)
-                        }}
+                        className="size-10 shrink-0 md:size-8"
+                        aria-label={`Add job to ${col.name}`}
+                        onClick={() => openNewCard(col.id)}
                       >
-                        <Plus className="size-3" />
+                        <Plus className="size-4" />
                       </Button>
-                      {columns.length > 1 && (
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          aria-label={`Delete column ${col.name}`}
-                          onClick={() =>
-                            setConfirmDelete({ kind: 'column', id: col.id, title: col.name })
+                      <DropdownMenu>
+                        <DropdownMenuTrigger
+                          render={
+                            <Button
+                              variant="ghost"
+                              size="icon-sm"
+                              className="size-10 shrink-0 md:size-8"
+                              aria-label={`Options for ${col.name}`}
+                            >
+                              <MoreVertical className="size-4" />
+                            </Button>
                           }
-                        >
-                          <Trash2 className="size-3" />
-                        </Button>
-                      )}
+                        />
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem onClick={() => openNewCard(col.id)}>
+                            <Plus /> Add job
+                          </DropdownMenuItem>
+                          {columns.length > 1 && (
+                            <DropdownMenuItem
+                              variant="destructive"
+                              onClick={() =>
+                                setConfirmDelete({ kind: 'column', id: col.id, title: col.name })
+                              }
+                            >
+                              <Trash2 /> Delete column
+                            </DropdownMenuItem>
+                          )}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     </div>
-                  </div>
-                  <ScrollArea className="flex-1 px-2 py-2">
-                    <div className="space-y-2">
-                      {(col.cardIds || []).map((cardId: string) => {
-                        const card = visibleCards.find((c) => c.id === cardId)
-                        if (!card) return null
-                        const resume = resumes?.find((r) => r.id === card.resumeVersionId)
-                        const letter = letters?.find((l) => l.id === card.coverLetterVersionId)
-                        return (
-                          <Card
-                            key={card.id}
-                            className="bg-card border-border hover:border-primary/60 cursor-pointer gap-0 border py-0 shadow-xs ring-0 transition duration-150 hover:shadow-md"
-                            draggable
-                            onDragStart={(e) => handleDragStart(e, card.id, col.id)}
-                            onClick={() => openCardEditor(card, col.id)}
-                          >
-                            <CardHeader className="px-3 pt-3 pb-1">
-                              <CardTitle className="text-sm">
-                                {card.jobTitle || 'Untitled'}
-                              </CardTitle>
-                              <CardDescription className="text-xs">
+
+                    <ScrollArea className="min-h-0 flex-1 px-2 pb-2">
+                      <div className="space-y-2">
+                        {colCards.map((card) => {
+                          const resume = resumes?.find((r) => r.id === card.resumeVersionId)
+                          const letter = letters?.find((l) => l.id === card.coverLetterVersionId)
+                          const applied = formatApplied(card.dateApplied)
+                          const tags = (card.tags as string[]) || []
+                          return (
+                            <div
+                              key={card.id}
+                              role="button"
+                              tabIndex={0}
+                              draggable
+                              aria-label={`Open ${card.jobTitle || 'job'}${card.company ? ` at ${card.company}` : ''}`}
+                              onDragStart={(e) => handleDragStart(e, card.id, col.id)}
+                              onClick={() => openCardEditor(card, col.id)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter' || e.key === ' ') {
+                                  e.preventDefault()
+                                  openCardEditor(card, col.id)
+                                }
+                              }}
+                              className="bg-card border-border hover:border-primary/50 focus-visible:border-ring focus-visible:ring-ring/40 cursor-grab rounded-xl border p-3 shadow-xs transition-[color,background-color,border-color,box-shadow] duration-150 outline-none hover:shadow-sm focus-visible:ring-3 active:cursor-grabbing"
+                            >
+                              <p className="line-clamp-2 text-sm leading-snug font-semibold">
+                                {card.jobTitle || 'Untitled role'}
+                              </p>
+                              <p className="text-muted-foreground mt-0.5 truncate text-xs">
                                 {card.company || 'No company'}
-                              </CardDescription>
-                              {(card.location || card.salary) && (
-                                <CardDescription className="text-xs">
-                                  {[card.location, card.salary].filter(Boolean).join(' • ')}
-                                </CardDescription>
-                              )}
-                            </CardHeader>
-                            <CardContent className="space-y-1 px-3 pt-1 pb-3">
-                              {((card.tags as string[]) || []).length > 0 && (
-                                <div className="flex flex-wrap gap-1">
-                                  {(card.tags as string[]).slice(0, 3).map((t, i) => (
-                                    <Badge key={i} variant="secondary" className="text-[10px]">
+                                {card.location ? ` · ${card.location}` : ''}
+                              </p>
+                              {tags.length > 0 && (
+                                <div className="mt-2 flex flex-wrap items-center gap-1">
+                                  {tags.slice(0, 3).map((t, i) => (
+                                    <Badge
+                                      key={i}
+                                      variant="secondary"
+                                      className="bg-muted text-muted-foreground h-5 px-2 text-[10px] font-medium"
+                                    >
                                       {t}
                                     </Badge>
                                   ))}
+                                  {tags.length > 3 && (
+                                    <span className="text-muted-foreground text-[10px] font-medium">
+                                      +{tags.length - 3}
+                                    </span>
+                                  )}
                                 </div>
                               )}
-                              {(resume || letter) && (
-                                <div className="text-muted-foreground text-[10px]">
-                                  {resume && <span>📄 {resume.title}</span>}
-                                  {letter && <span> ✉️ {letter.title}</span>}
+                              {(applied || card.salary || card.link || resume || letter) && (
+                                <div className="text-muted-foreground mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px]">
+                                  {applied && (
+                                    <span className="inline-flex items-center gap-1">
+                                      <Calendar className="size-3 shrink-0" aria-hidden />
+                                      {applied}
+                                    </span>
+                                  )}
+                                  {card.salary && (
+                                    <span className="inline-flex min-w-0 items-center gap-1">
+                                      <Banknote className="size-3 shrink-0" aria-hidden />
+                                      <span className="max-w-24 truncate">{card.salary}</span>
+                                    </span>
+                                  )}
+                                  {card.link && (
+                                    <a
+                                      href={card.link}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      draggable={false}
+                                      onClick={(e) => e.stopPropagation()}
+                                      aria-label={`Open job listing for ${card.jobTitle || card.company || 'this job'}`}
+                                      className="hover:text-primary inline-flex items-center gap-1 underline-offset-2 hover:underline"
+                                    >
+                                      <ExternalLink className="size-3 shrink-0" aria-hidden />
+                                      Listing
+                                    </a>
+                                  )}
+                                  {resume && (
+                                    <span
+                                      className="inline-flex min-w-0 items-center gap-1"
+                                      title={`Resume version: ${resume.title}`}
+                                    >
+                                      <FileText className="size-3 shrink-0" aria-hidden />
+                                      <span className="max-w-20 truncate">{resume.title}</span>
+                                    </span>
+                                  )}
+                                  {letter && (
+                                    <span
+                                      className="inline-flex min-w-0 items-center gap-1"
+                                      title={`Cover letter version: ${letter.title}`}
+                                    >
+                                      <Mail className="size-3 shrink-0" aria-hidden />
+                                      <span className="max-w-20 truncate">{letter.title}</span>
+                                    </span>
+                                  )}
                                 </div>
                               )}
-                            </CardContent>
-                          </Card>
-                        )
-                      })}
-                    </div>
-                  </ScrollArea>
-                </div>
-              ))}
-          <CreateCard
-            label="Column name"
-            buttonLabel="Add Column"
-            className="w-72 shrink-0 justify-center"
-            pending={addColMutation.isPending}
-            onCreate={(name) => addColMutation.mutate(name)}
-          />
-        </div>
-      ) : (
-        <div className="min-h-0 flex-1 overflow-auto rounded-lg border">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="bg-muted/50 border-b">
-                <th className="p-2 text-left font-medium">Company</th>
-                <th className="p-2 text-left font-medium">Job Title</th>
-                <th className="p-2 text-left font-medium">Status</th>
-                <th className="p-2 text-left font-medium">Location</th>
-                <th className="p-2 text-left font-medium">Date Applied</th>
-                <th className="p-2 text-left font-medium">Resume</th>
-                <th className="p-2 text-left font-medium">Letter</th>
-                <th className="p-2" />
-              </tr>
-            </thead>
-            <tbody>
-              {visibleCards.map((card) => {
-                const col = columns.find((c) => c.cardIds?.includes(card.id))
-                const resume = resumes?.find((r) => r.id === card.resumeVersionId)
-                const letter = letters?.find((l) => l.id === card.coverLetterVersionId)
-                return (
-                  <tr key={card.id} className="hover:bg-muted/30 border-b">
-                    <td className="p-2 font-medium">{card.company}</td>
-                    <td className="p-2">{card.jobTitle}</td>
-                    <td className="p-2">
-                      <Badge variant="outline">{col?.name || '-'}</Badge>
-                    </td>
-                    <td className="text-muted-foreground p-2">{card.location}</td>
-                    <td className="text-muted-foreground p-2">
-                      {card.dateApplied ? new Date(card.dateApplied).toLocaleDateString() : '-'}
-                    </td>
-                    <td className="p-2 text-xs">{resume ? resume.title : '-'}</td>
-                    <td className="p-2 text-xs">{letter ? letter.title : '-'}</td>
-                    <td className="p-2">
-                      <div className="flex gap-1">
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          onClick={() => openCardEditor(card, col?.id || '')}
-                        >
-                          <ExternalLink className="size-3" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          aria-label={`Delete ${card.jobTitle || card.company || 'job'}`}
-                          onClick={() =>
-                            setConfirmDelete({
-                              kind: 'card',
-                              id: card.id,
-                              title:
-                                [card.jobTitle, card.company].filter(Boolean).join(' at ') ||
-                                'this job',
-                            })
-                          }
-                        >
-                          <Trash2 className="size-3" />
-                        </Button>
+                            </div>
+                          )
+                        })}
+                        {colCards.length === 0 && (
+                          <div className="border-border/70 flex flex-col items-center gap-1 rounded-xl border border-dashed px-3 py-6 text-center">
+                            <p className="text-xs font-medium">
+                              {total > 0 ? 'No matches' : 'No jobs yet'}
+                            </p>
+                            <p className="text-muted-foreground text-[11px] text-pretty">
+                              {total > 0
+                                ? 'Nothing in this stage matches your filters.'
+                                : 'Add the first job in this stage.'}
+                            </p>
+                            {total === 0 && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="mt-1"
+                                onClick={() => openNewCard(col.id)}
+                              >
+                                <Plus className="size-3.5" /> Add job
+                              </Button>
+                            )}
+                          </div>
+                        )}
                       </div>
-                    </td>
-                  </tr>
+                    </ScrollArea>
+                  </section>
                 )
               })}
-              {visibleCards.length === 0 && (
-                <tr>
-                  <td colSpan={8} className="text-muted-foreground p-6 text-center text-sm">
-                    {hasFilter ? 'No jobs match the current filters.' : 'No jobs yet — add your first one.'}
-                  </td>
+          {!isLoading && (
+            <CreateCard
+              label="Column name"
+              buttonLabel="Add column"
+              className="border-border bg-muted/30 w-[17rem] shrink-0 justify-center rounded-2xl md:w-72"
+              pending={addColMutation.isPending}
+              onCreate={(name) => addColMutation.mutate(name)}
+            />
+          )}
+        </div>
+      ) : isLoading ? (
+        <Skeleton className="h-96 w-full rounded-2xl" />
+      ) : visibleCards.length === 0 ? (
+        <EmptyState
+          icon={hasFilter ? SearchX : Briefcase}
+          title={hasFilter ? 'No matching jobs' : 'No jobs tracked yet'}
+          description={
+            hasFilter
+              ? 'Try another search term, or clear the filters to see everything again.'
+              : 'Add your first application, then drag it through the stages as it progresses.'
+          }
+        >
+          {hasFilter ? (
+            <Button variant="outline" onClick={clearFilters}>
+              <X className="size-4" /> Clear filters
+            </Button>
+          ) : (
+            <Button onClick={() => openNewCard()}>
+              <Plus className="size-4" /> Add job
+            </Button>
+          )}
+        </EmptyState>
+      ) : (
+        <div className="border-border bg-card overflow-hidden rounded-2xl border">
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="bg-muted/50">
+                <tr className="border-border border-b">
+                  <th className="text-muted-foreground px-3 py-2.5 text-left text-[11px] font-semibold tracking-wider uppercase">
+                    Company
+                  </th>
+                  <th className="text-muted-foreground px-3 py-2.5 text-left text-[11px] font-semibold tracking-wider uppercase">
+                    Job title
+                  </th>
+                  <th className="text-muted-foreground px-3 py-2.5 text-left text-[11px] font-semibold tracking-wider uppercase">
+                    Stage
+                  </th>
+                  <th className="text-muted-foreground px-3 py-2.5 text-left text-[11px] font-semibold tracking-wider uppercase">
+                    Location
+                  </th>
+                  <th className="text-muted-foreground px-3 py-2.5 text-left text-[11px] font-semibold tracking-wider uppercase">
+                    Applied
+                  </th>
+                  <th className="text-muted-foreground px-3 py-2.5 text-left text-[11px] font-semibold tracking-wider uppercase">
+                    Resume
+                  </th>
+                  <th className="text-muted-foreground px-3 py-2.5 text-left text-[11px] font-semibold tracking-wider uppercase">
+                    Letter
+                  </th>
+                  <th className="px-3 py-2.5">
+                    <span className="sr-only">Actions</span>
+                  </th>
                 </tr>
-              )}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {visibleCards.map((card) => {
+                  const col = columnOf(card.id)
+                  const resume = resumes?.find((r) => r.id === card.resumeVersionId)
+                  const letter = letters?.find((l) => l.id === card.coverLetterVersionId)
+                  return (
+                    <tr
+                      key={card.id}
+                      className="border-border hover:bg-muted/40 border-b transition-colors last:border-0"
+                    >
+                      <td className="px-3 py-2.5 font-medium">{card.company}</td>
+                      <td className="px-3 py-2.5">{card.jobTitle}</td>
+                      <td className="px-3 py-2.5">
+                        <span className="inline-flex items-center gap-1.5 text-xs font-medium">
+                          <span
+                            aria-hidden
+                            className={cn(
+                              'size-2 shrink-0 rounded-full',
+                              !col?.color && 'bg-muted-foreground'
+                            )}
+                            style={col?.color ? { backgroundColor: col.color } : undefined}
+                          />
+                          {col?.name || '-'}
+                        </span>
+                      </td>
+                      <td className="text-muted-foreground px-3 py-2.5">{card.location}</td>
+                      <td className="text-muted-foreground px-3 py-2.5">
+                        {formatApplied(card.dateApplied) || '-'}
+                      </td>
+                      <td className="text-muted-foreground px-3 py-2.5 text-xs">
+                        {resume ? resume.title : '-'}
+                      </td>
+                      <td className="text-muted-foreground px-3 py-2.5 text-xs">
+                        {letter ? letter.title : '-'}
+                      </td>
+                      <td className="px-3 py-2.5">
+                        <div className="flex justify-end gap-1">
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label={`Edit ${card.jobTitle || card.company || 'job'}`}
+                            onClick={() => openCardEditor(card, col?.id || '')}
+                          >
+                            <Pencil className="size-3.5" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label={`Delete ${card.jobTitle || card.company || 'job'}`}
+                            onClick={() =>
+                              setConfirmDelete({
+                                kind: 'card',
+                                id: card.id,
+                                title:
+                                  [card.jobTitle, card.company].filter(Boolean).join(' at ') ||
+                                  'this job',
+                              })
+                            }
+                          >
+                            <Trash2 className="size-3.5" />
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 

@@ -4,10 +4,18 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { Controller, useForm } from 'react-hook-form'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card'
 import { Field, FieldError, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
-import { AuthBrand, GoogleButton, AuthDivider } from '@/features/auth/components/auth-brand'
+import { Spinner } from '@/components/ui/spinner'
+import { AuthBrand, AuthDivider, GoogleButton } from '@/features/auth/components/auth-brand'
 import { useSignUp } from '@/features/auth/hooks/auth.hooks'
 import { signUpSchema, type TSignUp } from '@/features/auth/schemas/auth.schema'
 
@@ -19,11 +27,13 @@ export function SignUpPageClient() {
   })
 
   return (
-    <div className="w-full max-w-sm space-y-6">
-      <AuthBrand />
+    <div className="w-full max-w-sm">
+      <div className="mb-6 flex justify-center lg:hidden">
+        <AuthBrand />
+      </div>
       <Card>
         <CardHeader>
-          <CardTitle className="text-2xl">Create account</CardTitle>
+          <CardTitle className="text-[1.6rem]">Create account</CardTitle>
           <CardDescription>Build your first resume in minutes</CardDescription>
         </CardHeader>
         <CardContent>
@@ -88,21 +98,24 @@ export function SignUpPageClient() {
                 </Field>
               )}
             />
-            <Button type="submit" disabled={signUp.isPending} className="w-full">
-              {signUp.isPending ? 'Creating account…' : 'Sign up'}
+            <Button type="submit" size="lg" disabled={signUp.isPending} className="w-full">
+              {signUp.isPending && <Spinner />}
+              {signUp.isPending ? 'Creating account…' : 'Create account'}
             </Button>
           </form>
           <div className="mt-4 space-y-3">
             <AuthDivider />
             <GoogleButton label="Sign up with Google" />
           </div>
-          <p className="text-muted-foreground mt-4 text-center text-sm">
+        </CardContent>
+        <CardFooter className="justify-center">
+          <p className="text-muted-foreground text-sm">
             Already have an account?{' '}
             <Link href="/auth/signin" className="text-primary font-medium hover:underline">
               Sign in
             </Link>
           </p>
-        </CardContent>
+        </CardFooter>
       </Card>
     </div>
   )

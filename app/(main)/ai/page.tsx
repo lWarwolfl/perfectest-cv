@@ -6,6 +6,7 @@ import {
   Bot,
   Check,
   ClipboardList,
+  Copy,
   FileText,
   Languages,
   PenLine,
@@ -13,19 +14,15 @@ import {
   SpellCheck,
   Sparkles,
   Target,
+  type LucideIcon,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import Link from 'next/link'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
+import { Field, FieldLabel } from '@/components/ui/field'
+import { Separator } from '@/components/ui/separator'
 import {
   Select,
   SelectContent,
@@ -33,7 +30,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Spinner } from '@/components/ui/spinner'
+import { Textarea } from '@/components/ui/textarea'
+import { ConfirmDialog } from '@/components/common/confirm-dialog'
+import { EmptyState } from '@/components/common/empty-state'
+import { PageHeader } from '@/components/common/page-header'
 import {
   useAiSettings,
   useAiTransform,
@@ -43,7 +45,7 @@ import {
 import type { GrammarIssue } from '@/features/ai/grammar'
 import { useListResumes } from '@/features/resume/hooks/resume.hooks'
 import { getResumeTextAction } from '@/server/ai/ai.actions'
-import { getErrorMessage } from '@/lib/utils'
+import { cn, getErrorMessage } from '@/lib/utils'
 
 const LANGUAGES = [
   'English',
@@ -54,24 +56,6 @@ const LANGUAGES = [
   'Turkish',
   'Chinese',
 ]
-
-function ConnectionBadge() {
-  const { data: settings, isLoading } = useAiSettings()
-  if (isLoading) return <Spinner className="size-4" />
-  const ok = !!(settings?.baseUrl && settings?.apiKey && settings?.model)
-  return (
-    <Link href="/dashboard" className="group">
-      <span
-        className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium ${
-          ok ? 'bg-primary/10 text-primary' : 'bg-destructive/10 text-destructive'
-        }`}
-      >
-        {ok ? <Bot className="size-3.5" /> : <AlertTriangle className="size-3.5" />}
-        {ok ? settings!.model : 'No AI connection — set it up'}
-      </span>
-    </Link>
-  )
-}
 
 const FEATURES: {
   id: 'ats-match' | 'translate' | 'improve' | 'cover-letter' | 'summary' | 'grammar' | 'bullet'
@@ -144,6 +128,57 @@ const FEATURES: {
   },
 ]
 
+function Callout({
+  tone = 'danger',
+  icon: Icon,
+  title,
+  description,
+  action,
+  children,
+}: {
+  tone?: 'danger' | 'success'
+  icon: LucideIcon
+  title: string
+  description?: string
+  action?: React.ReactNode
+  children?: React.ReactNode
+}) {
+  const danger = tone === 'danger'
+  return (
+    <div
+      className={cn(
+        'flex items-start gap-3 rounded-2xl border p-4',
+        danger ? 'border-destructive/30 bg-destructive/5' : 'border-primary/30 bg-primary/5'
+      )}
+    >
+      <Icon className={cn('mt-0.5 size-4 shrink-0', danger ? 'text-destructive' : 'text-primary')} />
+      <div className="min-w-0 flex-1 space-y-1">
+        <p className="text-sm font-medium">{title}</p>
+        {description && <p className="text-muted-foreground text-xs text-pretty">{description}</p>}
+        {children}
+      </div>
+      {action && <div className="flex shrink-0 flex-wrap items-center gap-2">{action}</div>}
+    </div>
+  )
+}
+
+function ConnectionBadge() {
+  const { data: settings, isLoading } = useAiSettings()
+  if (isLoading) return <Skeleton className="h-7 w-40 rounded-full" />
+  const ok = !!(settings?.baseUrl && settings?.apiKey && settings?.model)
+  return (
+    <Link href="/dashboard" aria-label="Open the AI connection settings on the dashboard">
+      <Badge
+        variant={ok ? 'outline' : 'destructive'}
+        className={cn('h-7 gap-1.5 px-2.5', ok && 'border-primary/30 bg-primary/10 text-primary')}
+      >
+        {ok ? <Bot /> : <AlertTriangle />}
+        {ok ? settings!.model : 'No AI connection — set it up'}
+      </Badge>
+    </Link>
+  )
+}
+
 export default function AiFeaturesPage() {
   const { data: settings } = useAiSettings()
   const { data: resumes, isLoading } = useListResumes()
@@ -161,6 +196,8 @@ export default function AiFeaturesPage() {
   const [translatedResume, setTranslatedResume] = useState<{ id: string; title: string } | null>(
     null
   )
+  const [error, setError] = useState<{ feature: string; message: string } | null>(null)
+  const [tool, setTool] = useState<(typeof FEATURES)[number]>(FEATURES[0])
   const transform = useAiTransform()
   const grammar = useGrammarCheck()
   const translateResume = useTranslateResume()
@@ -169,6 +206,22 @@ export default function AiFeaturesPage() {
   const hasSource = !!resumeId || !!resumeText.trim()
   const selectedResume = resumes?.find((r) => r.id === resumeId) ?? null
   const translatedTitle = selectedResume ? `${selectedResume.title} (${language})` : `(${language})`
+  const words = resumeText.split(/\s+/).filter(Boolean).length
+
+  const running = busy === tool.id
+  const showJob = !!tool.needsJob
+  const showLanguage = !!tool.needsLanguage
+  const canRun = aiReady && hasSource && !busy && !(showJob && missingJob)
+  const blockers = [
+    !aiReady && 'Connect an AI provider on the dashboard first.',
+    aiReady && !hasSource && 'Choose a resume to work with.',
+    aiReady &&
+      hasSource &&
+      showJob &&
+      missingJob &&
+      'Paste the target job description (a few sentences).',
+    !!busy && !running && 'Another tool is still running — wait for it to finish.',
+  ].filter(Boolean) as string[]
 
   const isAiConnectionError = (message: string) =>
     /api secret|api key|401|403|endpoint|unreachable|timed out|connection|model|5xx|failed to fetch models/i.test(
@@ -206,6 +259,7 @@ export default function AiFeaturesPage() {
     }
     const feature = f.id
     setBusy(feature)
+    setError(null)
     try {
       if (feature === 'grammar') {
         setResult(null)
@@ -221,6 +275,8 @@ export default function AiFeaturesPage() {
           ...(f.needsJob ? { jobDescription } : {}),
         }),
       })
+    } catch (e) {
+      setError({ feature, message: getErrorMessage(e) })
     } finally {
       setBusy(null)
     }
@@ -255,260 +311,365 @@ export default function AiFeaturesPage() {
   }
 
   const resultTitle = FEATURES.find((f) => f.id === result?.feature)?.title ?? 'Result'
+  const resultHint = !aiReady
+    ? 'Connect an AI provider on the dashboard first.'
+    : !hasSource
+      ? 'Choose a resume to work with.'
+      : `Run “${tool.title}” — the output appears here when the AI finishes.`
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">AI Features</h1>
+      <PageHeader
+        title="AI Tools"
+        description="Every tool runs against your own AI connection, using the resume you pick as its source. Choose a tool, give it the input it needs, then run it."
+      >
         <ConnectionBadge />
-      </div>
+      </PageHeader>
 
       {!aiReady && (
-        <div className="border-destructive/30 bg-destructive/5 flex items-start gap-3 rounded-xl border p-4">
-          <AlertTriangle className="text-destructive mt-0.5 size-5 shrink-0" />
-          <div className="flex-1">
-            <p className="text-sm font-medium">AI is not configured yet</p>
-            <p className="text-muted-foreground text-xs">
-              Add your API address, secret and model on the dashboard — every feature below stays
-              disabled until then.
-            </p>
-          </div>
-          <Link href="/dashboard">
-            <Button size="sm">
+        <Callout
+          icon={AlertTriangle}
+          title="AI is not configured yet"
+          description="Add your API address, secret and model on the dashboard — every tool stays disabled until then."
+          action={
+            <Button size="sm" render={<Link href="/dashboard" />}>
               <Settings className="size-3.5" /> Dashboard
             </Button>
-          </Link>
-        </div>
+          }
+        />
       )}
 
-      <Card>
-        <CardContent className="space-y-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <Select
-              value={resumeId || null}
-              onValueChange={(v) => {
-                setResumeId(String(v ?? ''))
-                setResumeText('')
-                setResult(null)
-                setIssues(null)
-                setTranslateError(null)
-                setTranslatedResume(null)
-              }}
-              disabled={isLoading || !aiReady}
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)] lg:items-start lg:gap-6">
+        <Card>
+          <CardContent>
+            <p className="text-muted-foreground mb-2 text-[11px] font-semibold tracking-wider uppercase">
+              Tools
+            </p>
+            <div
+              role="group"
+              aria-label="AI tools"
+              className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0 lg:pb-0"
             >
-              <SelectTrigger aria-label="Resume" className="w-56">
-                <SelectValue placeholder="Choose a resume..." />
-              </SelectTrigger>
-              <SelectContent>
-                {(resumes ?? []).map((r) => (
-                  <SelectItem key={r.id} value={r.id}>
-                    {r.title}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Select
-              value={language}
-              onValueChange={(v) => setLanguage(v ?? '')}
-              disabled={!aiReady}
-            >
-              <SelectTrigger aria-label="Language" className="w-44">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {LANGUAGES.map((l) => (
-                  <SelectItem key={l} value={l}>
-                    {l}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <span className="text-muted-foreground text-xs">
-              {resumeText
-                ? `${resumeText.split(/\s+/).filter(Boolean).length} words loaded`
-                : 'Resume text loads on first run'}
-            </span>
-          </div>
-          <textarea
-            aria-label="Target job description"
-            className="border-input placeholder:text-muted-foreground min-h-20 w-full rounded-lg border bg-transparent p-2.5 text-sm outline-none disabled:opacity-50"
-            placeholder="Paste the target job description here — required for ATS Match and Cover Letter drafts"
-            value={jobDescription}
-            onChange={(e) => setJobDescription(e.target.value)}
-            disabled={!aiReady}
-          />
-        </CardContent>
-      </Card>
-
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {FEATURES.map((f) => {
-          const needsJobMissing = f.needsJob && aiReady && hasSource && missingJob
-          const running = busy === f.id
-          const disabled = !aiReady || !hasSource || running
-          return (
-            <Card key={f.id} className={disabled ? 'opacity-60' : ''}>
-              <CardContent className="flex h-full flex-col gap-2">
-                <div className="flex items-center gap-2">
-                  <span className="bg-primary/10 text-primary flex size-8 items-center justify-center rounded-lg">
-                    <f.icon className="size-4" />
-                  </span>
-                  <h3 className="flex items-center gap-2 text-sm font-semibold">
-                    {f.title}
-                    {'badge' in f && f.badge && (
-                      <span className="bg-primary/10 text-primary rounded-full px-2 py-0.5 text-[10px] font-bold uppercase">
-                        {f.badge}
-                      </span>
+              {FEATURES.map((f) => {
+                const active = f.id === tool.id
+                return (
+                  <button
+                    key={f.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setTool(f)}
+                    className={cn(
+                      'flex w-max shrink-0 items-center gap-2.5 rounded-xl border px-3 py-2 text-left transition-colors lg:w-full',
+                      active
+                        ? 'border-primary/40 bg-primary/10'
+                        : 'border-transparent hover:bg-muted'
                     )}
-                  </h3>
+                  >
+                    <span
+                      className={cn(
+                        'flex size-7 shrink-0 items-center justify-center rounded-lg',
+                        active ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground'
+                      )}
+                    >
+                      <f.icon className="size-3.5" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center gap-2">
+                        <span
+                          className={cn('truncate text-sm font-medium', !active && 'text-foreground/80')}
+                        >
+                          {f.title}
+                        </span>
+                        {f.badge && (
+                          <Badge variant="secondary" className="hidden text-[10px] lg:inline-flex">
+                            {f.badge}
+                          </Badge>
+                        )}
+                      </span>
+                      <span className="text-muted-foreground mt-0.5 hidden text-xs text-pretty lg:line-clamp-2">
+                        {f.description}
+                      </span>
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="flex flex-col gap-5">
+            <div className="flex items-start gap-3">
+              <span className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-xl">
+                <tool.icon className="size-4" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="text-sm font-semibold">{tool.title}</h2>
+                  {tool.badge && (
+                    <Badge variant="secondary" className="text-[10px] uppercase">
+                      {tool.badge}
+                    </Badge>
+                  )}
                 </div>
-                <p className="text-muted-foreground flex-1 text-xs">{f.description}</p>
-                {needsJobMissing && (
-                  <p className="flex items-center gap-1.5 text-[11px] text-amber-600">
-                    <AlertTriangle className="size-3 shrink-0" /> Paste a job description first
-                  </p>
-                )}
-                {!aiReady && (
-                  <p className="text-muted-foreground flex items-center gap-1.5 text-[11px]">
-                    <AlertTriangle className="size-3 shrink-0 text-amber-500" /> Needs AI connection
-                  </p>
-                )}
-                {aiReady && !hasSource && (
-                  <p className="text-muted-foreground flex items-center gap-1.5 text-[11px]">
-                    <AlertTriangle className="size-3 shrink-0 text-amber-500" /> Choose a resume
-                    first
-                  </p>
-                )}
-                <Button
-                  variant="outline"
-                  className="w-full"
-                  disabled={disabled}
-                  onClick={() => run(f).catch(() => {})}
+                <p className="text-muted-foreground mt-1 text-sm text-pretty">{tool.description}</p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-muted-foreground text-[11px] font-semibold tracking-wider uppercase">
+                Needs
+              </span>
+              <Badge variant="outline" className="text-[11px]">
+                Resume
+              </Badge>
+              {showJob && (
+                <Badge variant="outline" className="text-[11px]">
+                  Job description
+                </Badge>
+              )}
+              {showLanguage && (
+                <Badge variant="outline" className="text-[11px]">
+                  Target language
+                </Badge>
+              )}
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field className={cn(!showLanguage && 'sm:col-span-2')}>
+                <FieldLabel htmlFor="ai-resume">Resume</FieldLabel>
+                <Select
+                  value={resumeId || null}
+                  onValueChange={(v) => {
+                    setResumeId(String(v ?? ''))
+                    setResumeText('')
+                    setResult(null)
+                    setIssues(null)
+                    setTranslateError(null)
+                    setTranslatedResume(null)
+                    setError(null)
+                  }}
+                  disabled={isLoading || !aiReady}
                 >
-                  {running ? <Spinner className="size-4" /> : <f.icon className="size-4" />}
-                  {f.cta}
+                  <SelectTrigger id="ai-resume" aria-label="Resume" className="w-full">
+                    <SelectValue placeholder="Choose a resume..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {(resumes ?? []).map((r) => (
+                      <SelectItem key={r.id} value={r.id}>
+                        {r.title}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Field>
+
+              {showLanguage && (
+                <Field>
+                  <FieldLabel htmlFor="ai-language">Target language</FieldLabel>
+                  <Select value={language} onValueChange={(v) => setLanguage(v ?? '')} disabled={!aiReady}>
+                    <SelectTrigger id="ai-language" aria-label="Target language" className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {LANGUAGES.map((l) => (
+                        <SelectItem key={l} value={l}>
+                          {l}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </Field>
+              )}
+            </div>
+
+            {showJob && (
+              <Field>
+                <FieldLabel htmlFor="ai-job-description">Target job description</FieldLabel>
+                <Textarea
+                  id="ai-job-description"
+                  className="min-h-32"
+                  placeholder="Paste the job description you are applying to — used by the ATS match report and the cover letter draft."
+                  value={jobDescription}
+                  onChange={(e) => setJobDescription(e.target.value)}
+                  disabled={!aiReady}
+                />
+              </Field>
+            )}
+
+            <Separator />
+
+            <div className="flex flex-col gap-3">
+              <div className="flex flex-wrap items-center gap-3">
+                <Button className="min-w-40" disabled={!canRun} onClick={() => run(tool).catch(() => {})}>
+                  {running ? <Spinner className="size-4" /> : <tool.icon className="size-4" />}
+                  {running ? 'Working…' : tool.cta}
                 </Button>
-              </CardContent>
-            </Card>
-          )
-        })}
+                <p className="text-muted-foreground text-xs">
+                  {resumeText
+                    ? `${words} words loaded`
+                    : isLoading
+                      ? 'Loading resumes...'
+                      : 'Resume text loads on the first run.'}
+                </p>
+              </div>
+              {blockers.length > 0 && (
+                <ul className="text-muted-foreground flex flex-col gap-1 text-[11px]">
+                  {blockers.map((b) => (
+                    <li key={b} className="flex items-center gap-1.5">
+                      <AlertTriangle className="size-3 shrink-0 text-amber-500" />
+                      {b}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            <Separator />
+
+            <div className="space-y-3">
+              <p className="text-muted-foreground text-[11px] font-semibold tracking-wider uppercase">
+                Result
+              </p>
+
+              {running ? (
+                <div role="status" aria-live="polite" className="space-y-2.5 rounded-2xl border p-4">
+                  <p className="text-muted-foreground flex items-center gap-2 text-xs">
+                    <Spinner className="size-3.5" />
+                    {tool.title} is running — long resumes can take a while.
+                  </p>
+                  <Skeleton className="h-3 w-full" />
+                  <Skeleton className="h-3 w-11/12" />
+                  <Skeleton className="h-3 w-2/3" />
+                </div>
+              ) : showLanguage && translateError ? (
+                <Callout
+                  icon={AlertTriangle}
+                  title="Translation failed — no new resume was created"
+                  description={translateError}
+                  action={
+                    <>
+                      <Button size="sm" variant="outline" onClick={() => setTranslateError(null)}>
+                        Dismiss
+                      </Button>
+                      <Button size="sm" render={<Link href="/dashboard" />}>
+                        <Settings className="size-3.5" /> Dashboard
+                      </Button>
+                    </>
+                  }
+                >
+                  {isAiConnectionError(translateError) && (
+                    <p className="text-muted-foreground text-xs">
+                      The AI service looks unreachable or rejected the request. Check the API
+                      address, secret and model on the dashboard, then try again.
+                    </p>
+                  )}
+                </Callout>
+              ) : showLanguage && translatedResume ? (
+                <Callout
+                  tone="success"
+                  icon={Languages}
+                  title="Translated resume created"
+                  description={`${translatedResume.title} — your original resume was left untouched.`}
+                  action={
+                    <Button size="sm" render={<Link href={`/resumes/${translatedResume.id}`} />}>
+                      <FileText className="size-3.5" /> Open translated resume
+                    </Button>
+                  }
+                />
+              ) : error?.feature === tool.id ? (
+                <Callout
+                  icon={AlertTriangle}
+                  title={`${tool.title} failed`}
+                  description={error.message}
+                  action={
+                    <>
+                      <Button size="sm" variant="outline" onClick={() => setError(null)}>
+                        Dismiss
+                      </Button>
+                      <Button size="sm" render={<Link href="/dashboard" />}>
+                        <Settings className="size-3.5" /> Dashboard
+                      </Button>
+                    </>
+                  }
+                >
+                  {isAiConnectionError(error.message) && (
+                    <p className="text-muted-foreground text-xs">
+                      The AI service looks unreachable or rejected the request. Check the API
+                      address, secret and model on the dashboard, then try again.
+                    </p>
+                  )}
+                </Callout>
+              ) : tool.id === 'grammar' && issues ? (
+                issues.length === 0 ? (
+                  <p className="text-muted-foreground text-sm">
+                    No spelling or grammar problems found.
+                  </p>
+                ) : (
+                  <div className="space-y-3">
+                    <p className="text-sm font-medium">
+                      {issues.length} suggestion{issues.length === 1 ? '' : 's'}
+                    </p>
+                    <ul className="divide-border max-h-80 divide-y overflow-y-auto rounded-2xl border">
+                      {issues.map((issue, i) => (
+                        <li key={`${issue.original}-${i}`} className="space-y-1 p-3">
+                          <p className="text-destructive text-sm line-through">{issue.original}</p>
+                          <p className="text-sm">{issue.suggestion}</p>
+                          {issue.reason && (
+                            <p className="text-muted-foreground text-xs">{issue.reason}</p>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )
+              ) : result?.feature === tool.id ? (
+                <div className="space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-xs font-medium">{resultTitle}</p>
+                    <Button variant="outline" size="sm" onClick={copy}>
+                      {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
+                      {copied ? 'Copied' : 'Copy HTML'}
+                    </Button>
+                  </div>
+                  <div
+                    className="resume-prose max-h-96 overflow-y-auto rounded-2xl border p-3 text-sm"
+                    dangerouslySetInnerHTML={{ __html: result.html }}
+                  />
+                  <p className="text-muted-foreground text-xs">
+                    Paste this into any editor, or replace your profile/summary section with it.
+                    {resumeId && (
+                      <>
+                        {' '}
+                        <Link
+                          href={`/resumes/${resumeId}`}
+                          className="text-primary underline-offset-4 hover:underline"
+                        >
+                          Open the resume
+                        </Link>
+                      </>
+                    )}
+                  </p>
+                </div>
+              ) : (
+                <EmptyState icon={tool.icon} title="No result yet" description={resultHint} />
+              )}
+            </div>
+          </CardContent>
+        </Card>
       </div>
 
-      {translateError && (
-        <div className="border-destructive/30 bg-destructive/5 flex items-start gap-3 rounded-xl border p-4">
-          <AlertTriangle className="text-destructive mt-0.5 size-5 shrink-0" />
-          <div className="flex-1 space-y-1">
-            <p className="text-sm font-medium">Translation failed — no new resume was created</p>
-            <p className="text-sm">{translateError}</p>
-            {isAiConnectionError(translateError) && (
-              <p className="text-muted-foreground text-xs">
-                The AI service looks unreachable or rejected the request. Check the API address,
-                secret and model on the dashboard, then try again.
-              </p>
-            )}
-          </div>
-          <div className="flex shrink-0 gap-2">
-            <Button size="sm" variant="outline" onClick={() => setTranslateError(null)}>
-              Dismiss
-            </Button>
-            <Link href="/dashboard">
-              <Button size="sm">
-                <Settings className="size-3.5" /> Dashboard
-              </Button>
-            </Link>
-          </div>
-        </div>
-      )}
-
-      {translatedResume && (
-        <Card>
-          <CardContent className="flex flex-wrap items-center gap-3">
-            <span className="bg-primary/10 text-primary flex size-9 items-center justify-center rounded-lg">
-              <Languages className="size-4" />
-            </span>
-            <div className="flex-1">
-              <p className="text-sm font-semibold">Translated resume created</p>
-              <p className="text-muted-foreground text-xs">
-                {translatedResume.title} — your original resume was left untouched.
-              </p>
-            </div>
-            <Link href={`/resumes/${translatedResume.id}`}>
-              <Button size="sm">
-                <FileText className="size-3.5" /> Open translated resume
-              </Button>
-            </Link>
-          </CardContent>
-        </Card>
-      )}
-
-      {issues && (
-        <Card>
-          <CardContent className="space-y-3">
-            <h2 className="text-sm font-semibold">Check spelling &amp; grammar — result</h2>
-            {issues.length === 0 ? (
-              <p className="text-sm">No spelling or grammar problems found.</p>
-            ) : (
-              <ul className="divide-border max-h-96 divide-y overflow-y-auto rounded-lg border">
-                {issues.map((issue, i) => (
-                  <li key={`${issue.original}-${i}`} className="space-y-0.5 p-3 text-sm">
-                    <p className="text-destructive line-through">{issue.original}</p>
-                    <p>{issue.suggestion}</p>
-                    {issue.reason && (
-                      <p className="text-muted-foreground text-xs">{issue.reason}</p>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </CardContent>
-        </Card>
-      )}
-
-      {result && (
-        <Card>
-          <CardContent className="space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold">{resultTitle} — result</h2>
-              <Button variant="outline" size="sm" onClick={copy}>
-                {copied ? <Check className="size-3.5" /> : null}
-                {copied ? 'Copied' : 'Copy HTML'}
-              </Button>
-            </div>
-            <div
-              className="resume-prose max-h-96 overflow-y-auto rounded-lg border p-3 text-sm"
-              dangerouslySetInnerHTML={{ __html: result.html }}
-            />
-            <p className="text-muted-foreground text-xs">
-              Paste this into any editor, or replace your profile/summary section with it.{' '}
-              <Link href={`/resumes/${resumeId}`} className="underline">
-                Open the resume
-              </Link>
-            </p>
-          </CardContent>
-        </Card>
-      )}
-
-      <Dialog open={confirmTranslate} onOpenChange={setConfirmTranslate}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Translate into a new resume?</DialogTitle>
-            <DialogDescription>
-              This creates a separate resume named “{translatedTitle}” from “
-              {selectedResume?.title ?? 'your resume'}” in {language}. Your original stays
-              untouched. Confirm the target language before continuing — translation uses AI and
-              may take a minute.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setConfirmTranslate(false)}>
-              Cancel
-            </Button>
-            <Button onClick={confirmTranslateRun} disabled={busy === 'translate'}>
-              {busy === 'translate' ? <Spinner className="size-4" /> : <Languages className="size-4" />}
-              Create translated copy
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ConfirmDialog
+        open={confirmTranslate}
+        onOpenChange={setConfirmTranslate}
+        title="Translate into a new resume?"
+        description={`This creates a separate resume named “${translatedTitle}” from “${
+          selectedResume?.title ?? 'your resume'
+        }” in ${language}. Your original stays untouched. Translation uses AI and may take a minute.`}
+        confirmLabel="Create translated copy"
+        pending={busy === 'translate'}
+        onConfirm={confirmTranslateRun}
+      />
     </div>
   )
 }

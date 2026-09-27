@@ -5,7 +5,7 @@ import { EditorLogo } from '@/components/editor/screen-gate'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { cn } from '@/lib/utils'
-import { Download, Eye, CircleHelp } from 'lucide-react'
+import { Download, Eye } from 'lucide-react'
 import Link from 'next/link'
 
 interface EditorHeaderProps {
@@ -15,7 +15,6 @@ interface EditorHeaderProps {
   onDownload: () => void
   share?: React.ReactNode
   saveStatus?: React.ReactNode
-  onHelp?: () => void
 }
 
 export default function EditorHeader({
@@ -25,47 +24,54 @@ export default function EditorHeader({
   onDownload,
   share,
   saveStatus,
-  onHelp,
 }: EditorHeaderProps) {
   return (
-    <header className="border-border bg-background flex h-16 shrink-0 items-center justify-between border-b px-5">
-      <div className="flex items-center gap-6">
-        <Link href="/dashboard" className="flex items-center">
+    <header className="border-border bg-background/95 sticky top-0 z-20 flex h-14 shrink-0 items-center gap-3 border-b px-4 backdrop-blur">
+      <div className="flex items-center gap-2">
+        <Link
+          href="/dashboard"
+          className="flex items-center rounded-lg px-1 py-1 transition-opacity hover:opacity-80"
+          aria-label="Perfectest CV home"
+        >
           <EditorLogo />
         </Link>
-        <Button variant="ghost" render={<Link href={overviewHref} />}>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="max-lg:hidden"
+          render={<Link href={overviewHref} />}
+        >
           <Eye className="size-4" />
           Overview
         </Button>
-        <Tabs
-          className="max-sm:hidden"
-          value={activeTab}
-          onValueChange={(v) => onTabChange(v as 'content' | 'design')}
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          className="lg:hidden"
+          aria-label="Back to overview"
+          title="Back to overview"
+          render={<Link href={overviewHref} />}
         >
-          <TabsList>
-            <TabsTrigger value="content">Content</TabsTrigger>
-            <TabsTrigger value="design">Design</TabsTrigger>
-          </TabsList>
-        </Tabs>
+          <Eye className="size-4" />
+        </Button>
       </div>
-      <div className="flex items-center gap-3">
+      <Tabs
+        className="max-sm:hidden"
+        value={activeTab}
+        onValueChange={(v) => onTabChange(v as 'content' | 'design')}
+      >
+        <TabsList>
+          <TabsTrigger value="content">Content</TabsTrigger>
+          <TabsTrigger value="design">Design</TabsTrigger>
+        </TabsList>
+      </Tabs>
+      <div className="ml-auto flex items-center gap-2">
         {saveStatus}
-        {onHelp && (
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={onHelp}
-            aria-label="Help"
-            title="Help"
-          >
-            <CircleHelp className="size-4" />
-          </Button>
-        )}
         <ThemeToggle />
         {share}
-        <Button onClick={onDownload}>
+        <Button size="sm" onClick={onDownload}>
           <Download className="size-4" />
-          Download PDF
+          <span className="max-sm:hidden">Download PDF</span>
         </Button>
       </div>
     </header>
@@ -87,10 +93,10 @@ export function EditorShell({
     <div className={cn('flex h-full flex-col', className)}>
       {header}
       <div className="editor-body flex min-h-0 flex-1 max-lg:hidden">
-        <div className="border-border flex w-[30rem] shrink-0 flex-col border-r print:hidden">
+        <div className="border-border bg-card flex w-[30rem] shrink-0 flex-col border-r print:hidden">
           {sidebar}
         </div>
-        <div className="print-area bg-muted/30 flex-1 overflow-auto p-6 print:bg-white print:p-0">
+        <div className="print-area bg-muted/25 flex-1 overflow-auto p-6 print:bg-white print:p-0 lg:p-8">
           {preview}
         </div>
       </div>

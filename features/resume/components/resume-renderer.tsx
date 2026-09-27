@@ -8,12 +8,14 @@ import type {
   SectionDisplay,
   TEntry,
   TSection,
+  WorkEntry,
 } from '@/features/resume/types'
 import {
   SECTION_LABELS,
   DEFAULT_CUSTOMIZATION,
   EMPTY_PERSONAL_DETAILS,
 } from '@/features/resume/defaults'
+import { SECTION_ICONS } from '@/features/resume/section-icons'
 import { fontCss } from '@/features/resume/fonts'
 import { Paginated } from '@/components/common/paginated'
 import { ExternalLink, Link as LinkIcon, Mail, Phone, Globe, AtSign, MapPin } from 'lucide-react'
@@ -39,9 +41,17 @@ function iconWrapCls(
   style: Customization['header']['iconStyle'],
   accent: string,
   text: string,
-  useAccent: boolean
+  useAccent: boolean,
+  frame?: Customization['header']['iconFrame'],
+  frameStyle?: Customization['header']['iconFrameStyle']
 ) {
   const c = useAccent ? accent : text
+  if (frame && frame !== 'none') {
+    const radius = frame === 'circle' ? '9999px' : frame === 'square' ? '2px' : '7px'
+    return frameStyle === 'outline'
+      ? { border: `1px solid ${c}`, color: c, borderRadius: radius, padding: '4px' }
+      : { background: c, color: '#ffffff', borderRadius: radius, padding: '3px' }
+  }
   switch (style) {
     case 'filled-circle':
       return { background: c, color: '#ffffff', borderRadius: '9999px', padding: '3px' }
@@ -293,6 +303,18 @@ function headingCss(
       }
     case 'plain':
       return { color: c }
+    case 'sideBar':
+      return { color: c, borderLeft: `4px solid ${c}`, paddingLeft: '8px', width: 'fit-content' }
+    case 'boxedOutline':
+      return {
+        color: c,
+        border: `1.5px solid ${c}`,
+        borderRadius: '3px',
+        padding: '3px 8px',
+        width: 'fit-content',
+      }
+    case 'doubleLine':
+      return { color: c, borderBottom: `3px double ${c}`, paddingBottom: '2px' }
     case 'simple':
       return { color: c, fontWeight: 700 }
     default:
@@ -385,6 +407,61 @@ export function ResumeRenderer({
     x: Number(customization.spacing.detailsGap ?? 12),
     y: Number(customization.spacing.detailsGapY ?? 2),
   }
+  function entryMeta(dateText: string, locationText: string) {
+    const el = customization.entryLayout || DEFAULT_CUSTOMIZATION.entryLayout
+    const parts =
+      el.dateLocationOrder === 'locationDate' ? [locationText, dateText] : [dateText, locationText]
+    return parts.filter(Boolean).join(' | ')
+  }
+  function entryHead(title: React.ReactNode, meta: string) {
+    const el = customization.entryLayout || DEFAULT_CUSTOMIZATION.entryLayout
+    const mode = el.displayMode || 'dateLocationRight'
+    const metaEl = meta ? (
+      <span
+        style={{
+          fontSize: '0.85em',
+          color: customization.applyAccentColor.dates ? colors.accent : colors.text,
+          whiteSpace: mode === 'dateLocationLeft' ? undefined : 'nowrap',
+        }}
+      >
+        {meta}
+      </span>
+    ) : null
+    if (mode === 'dateLocationLeft') {
+      return (
+        <div style={{ display: 'flex', gap: `${el.metaGap ?? 10}px`, alignItems: 'baseline' }}>
+          {metaEl && (
+            <div style={{ flex: `0 0 ${el.metaWidth ?? 34}%`, minWidth: 0 }}>{metaEl}</div>
+          )}
+          <div style={{ flex: 1, minWidth: 0 }}>{title}</div>
+        </div>
+      )
+    }
+    if (mode === 'fullWidth') {
+      return (
+        <div>
+          {metaEl && <div>{metaEl}</div>}
+          <div>{title}</div>
+        </div>
+      )
+    }
+    if (mode === 'dateContentLocation') {
+      return (
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '8px' }}>
+          {title}
+          {metaEl}
+        </div>
+      )
+    }
+    return (
+      <div
+        style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '8px' }}
+      >
+        {title}
+        {metaEl}
+      </div>
+    )
+  }
   function renderSection(section: TSection) {
     const label = section.displayName || SECTION_LABELS[section.sectionType] || 'Section'
     if (section.hidden) return null
@@ -409,6 +486,28 @@ export function ResumeRenderer({
               marginBottom: `${Number(spacing.headingGap ?? 3) * 2}px`,
             }}
           >
+            {heading.icons !== 'none' &&
+              (() => {
+                const Icon = SECTION_ICONS[section.sectionType]
+                if (!Icon) return null
+                const c = customization.applyAccentColor.headings !== false ? colors.accent : colors.text
+                return (
+                  <span
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      marginRight: '6px',
+                      verticalAlign: '-0.16em',
+                      ...(heading.icons === 'filled'
+                        ? { background: c, color: '#ffffff', borderRadius: '4px', padding: '0.14em' }
+                        : { color: c }),
+                    }}
+                  >
+                    <Icon style={{ width: '1em', height: '1em' }} />
+                  </span>
+                )
+              })()}
             <span
               className={heading.capitalization === 'uppercase' ? 'uppercase' : 'capitalize'}
               data-pb-head
@@ -432,69 +531,111 @@ export function ResumeRenderer({
           />
         )}
         {section.sectionType === 'work' &&
-          entries.map((e) => {
-            if (e.data.type !== 'work') return null
-            const w = e.data
+          (() => {
             const jobFirst = customization.workDisplay.jobTitleBeforeEmployer
-            const primary = jobFirst ? w.jobTitle : w.employer
-            const secondary = jobFirst ? w.employer : w.jobTitle
-            return (
+            const items = entries.flatMap((e) =>
+              e.data.type === 'work' ? [{ id: e.id, work: e.data }] : []
+            )
+            const grouped: { id: string; work: WorkEntry; roles: WorkEntry[] }[] = []
+            items.forEach((it) => {
+              const employer = (it.work.employer || '').trim().toLowerCase()
+              const last = grouped[grouped.length - 1]
+              if (
+                customization.workDisplay.groupPromotions &&
+                employer &&
+                last &&
+                last.work.employer.trim().toLowerCase() === employer
+              ) {
+                last.roles.push(it.work)
+              } else {
+                grouped.push({ id: it.id, work: it.work, roles: [] })
+              }
+            })
+            const titleOf = (w: WorkEntry) => {
+              const primary = jobFirst ? w.jobTitle : w.employer
+              const secondary = jobFirst ? w.employer : w.jobTitle
+              return (
+                <span>
+                  <span style={{ fontWeight: 600 }}>{primary}</span>
+                  {primary && secondary && (
+                    <span style={{ fontWeight: 400, color: colors.secondary }}>
+                      {', '}
+                      {jobFirst
+                        ? linked(
+                            secondary,
+                            w.employerLink,
+                            customization,
+                            colors.accent,
+                            colors.text
+                          )
+                        : secondary}
+                    </span>
+                  )}
+                </span>
+              )
+            }
+            const dateColor = customization.applyAccentColor.dates ? colors.accent : colors.text
+            return grouped.map((g) => (
               <div
-                key={e.id}
+                key={g.id}
                 data-pb-item
                 style={{ marginBottom: `${entryGapPx}px`, lineHeight: lh }}
               >
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'baseline',
-                    gap: '8px',
-                  }}
-                >
-                  <span>
-                    <span style={{ fontWeight: 600 }}>{primary}</span>
-                    {primary && secondary && (
-                      <span style={{ fontWeight: 400, color: colors.secondary }}>
-                        {', '}
-                        {jobFirst
-                          ? linked(
-                              secondary,
-                              w.employerLink,
-                              customization,
-                              colors.accent,
-                              colors.text
-                            )
-                          : secondary}
-                      </span>
-                    )}
-                  </span>
-                  <span
-                    style={{
-                      fontSize: '0.85em',
-                      color: customization.applyAccentColor.dates ? colors.accent : colors.text,
-                      whiteSpace: 'nowrap',
-                    }}
-                  >
-                    {formatDateRange(w.startDate, w.endDate, customization.regional.dateDisplay)}
-                    {w.location && (
-                      <span style={{ color: colors.secondary }}>
-                        {' | '}
-                        {w.location}
-                      </span>
-                    )}
-                  </span>
-                </div>
-                {hasHtml(w.description) && (
+                {entryHead(
+                  titleOf(g.work),
+                  entryMeta(
+                    formatDateRange(
+                      g.work.startDate,
+                      g.work.endDate,
+                      customization.regional.dateDisplay
+                    ),
+                    g.work.location || ''
+                  )
+                )}
+                {hasHtml(g.work.description) && (
                   <div
                     className={`resume-prose ${listMarker === 'dash' ? 'resume-list-dash' : ''}`}
                     style={{ marginTop: '2px' }}
-                    dangerouslySetInnerHTML={{ __html: w.description }}
+                    dangerouslySetInnerHTML={{ __html: g.work.description }}
                   />
                 )}
+                {g.roles.map((r, i) => (
+                  <div
+                    key={`${g.id}-role-${i}`}
+                    style={{
+                      marginTop: '3px',
+                      paddingLeft: '10px',
+                      borderLeft: `1px solid ${dim(colors.text)}`,
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'baseline',
+                        gap: '8px',
+                      }}
+                    >
+                      <span style={{ fontWeight: 500 }}>{r.jobTitle}</span>
+                      <span style={{ fontSize: '0.85em', color: dateColor, whiteSpace: 'nowrap' }}>
+                        {formatDateRange(
+                          r.startDate,
+                          r.endDate,
+                          customization.regional.dateDisplay
+                        )}
+                      </span>
+                    </div>
+                    {hasHtml(r.description) && (
+                      <div
+                        className={`resume-prose ${listMarker === 'dash' ? 'resume-list-dash' : ''}`}
+                        dangerouslySetInnerHTML={{ __html: r.description }}
+                      />
+                    )}
+                  </div>
+                ))}
               </div>
-            )
-          })}
+            ))
+          })()}
         {section.sectionType === 'education' &&
           entries.map((e) => {
             if (e.data.type !== 'education') return null
@@ -505,7 +646,7 @@ export function ResumeRenderer({
                 data-pb-item
                 style={{ marginBottom: `${entryGapPx}px`, lineHeight: lh }}
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px' }}>
+                {entryHead(
                   <span style={{ fontWeight: 500 }}>
                     {customization.educationDisplay.degreeBeforeSchool
                       ? ed.degree
@@ -524,18 +665,11 @@ export function ResumeRenderer({
                           : ed.degree}
                       </span>
                     )}
-                  </span>
-                  <span
-                    style={{
-                      fontSize: '0.85em',
-                      color: customization.applyAccentColor.dates ? colors.accent : colors.text,
-                    }}
-                  >
-                    {formatDateRange(ed.startDate, ed.endDate, customization.regional.dateDisplay)}
-                  </span>
-                </div>
-                {ed.location && (
-                  <div style={{ fontSize: '0.85em', color: colors.secondary }}>{ed.location}</div>
+                  </span>,
+                  entryMeta(
+                    formatDateRange(ed.startDate, ed.endDate, customization.regional.dateDisplay),
+                    ed.location || ''
+                  )
                 )}
                 {hasHtml(ed.description) && (
                   <div
@@ -627,17 +761,25 @@ export function ResumeRenderer({
                 data-pb-item
                 style={{ marginBottom: `${entryGapPx}px`, lineHeight: lh }}
               >
-                <span style={{ fontWeight: 500 }}>
-                  {linked(
-                    p.projectTitle,
-                    p.projectTitleLink,
-                    customization,
-                    colors.accent,
-                    colors.text
-                  )}
-                </span>
-                {p.subTitle && (
-                  <div style={{ fontSize: '0.85em', color: colors.secondary }}>{p.subTitle}</div>
+                {entryHead(
+                  <span>
+                    <span style={{ fontWeight: 500 }}>
+                      {linked(
+                        p.projectTitle,
+                        p.projectTitleLink,
+                        customization,
+                        colors.accent,
+                        colors.text
+                      )}
+                    </span>
+                    {p.subTitle && (
+                      <span style={{ fontSize: '0.85em', color: colors.secondary }}>
+                        {' - '}
+                        {p.subTitle}
+                      </span>
+                    )}
+                  </span>,
+                  formatDateRange(p.startDate, p.endDate, customization.regional.dateDisplay)
                 )}
                 {hasHtml(p.description) && (
                   <div
@@ -699,8 +841,13 @@ export function ResumeRenderer({
                 data-pb-item
                 style={{ marginBottom: `${entryGapPx}px`, lineHeight: lh }}
               >
-                <span style={{ fontWeight: 500 }}>{c.title}</span>
-                {c.subTitle && <span style={{ color: colors.secondary }}> - {c.subTitle}</span>}
+                {entryHead(
+                  <span>
+                    <span style={{ fontWeight: 500 }}>{c.title}</span>
+                    {c.subTitle && <span style={{ color: colors.secondary }}> - {c.subTitle}</span>}
+                  </span>,
+                  ''
+                )}
                 {hasHtml(c.description) && (
                   <div
                     className={`resume-prose ${listMarker === 'dash' ? 'resume-list-dash' : ''}`}
@@ -786,7 +933,9 @@ export function ResumeRenderer({
                 header.iconStyle,
                 colors.accent,
                 colors.text,
-                customization.applyAccentColor.icons
+                customization.applyAccentColor.icons,
+                header.iconFrame,
+                header.iconFrameStyle
               ),
             }}
           >
@@ -890,14 +1039,76 @@ export function ResumeRenderer({
     </div>
   )
 
-  const splitLeft = isTwoCol ? ordered.slice(0, Math.ceil(ordered.length / 2)) : []
-  const splitRight = isTwoCol ? ordered.slice(Math.ceil(ordered.length / 2)) : []
-
-  const twoColBodies = [
-    { id: 'col-left', sections: splitLeft },
-    { id: 'col-right', sections: splitRight },
-  ]
+  const orderTwo = layout.sectionOrder?.two
+  const leftIds = orderTwo?.leftSectionsSorted ?? []
+  const rightIds = orderTwo?.rightSectionsSorted ?? []
+  const assigned = leftIds.length > 0 || rightIds.length > 0
+  const splitLeft = isTwoCol
+    ? assigned
+      ? ordered.filter((s) => leftIds.includes(s.id))
+      : ordered.slice(0, Math.ceil(ordered.length / 2))
+    : []
+  const splitRight = isTwoCol
+    ? assigned
+      ? ordered.filter((s) => rightIds.includes(s.id))
+      : ordered.slice(Math.ceil(ordered.length / 2))
+    : []
+  if (assigned) {
+    const unplaced = ordered.filter((s) => !leftIds.includes(s.id) && !rightIds.includes(s.id))
+    ;(splitLeft.length <= splitRight.length ? splitLeft : splitRight).push(...unplaced)
+  }
   const leftWidth = Math.min(Math.max(layout.two.leftWidth || 50, 40), 60)
+  const divider = Boolean(layout.two?.divider)
+  const borderCfg = customization.border || DEFAULT_CUSTOMIZATION.border
+  const linePx = borderCfg.width?.line === 's' ? 1 : borderCfg.width?.line === 'l' ? 3 : 2
+  const frameLine =
+    borderCfg.selectedStyle === 'line' ? `${linePx}px solid ${colors.accent}` : undefined
+  const frameFill =
+    borderCfg.selectedStyle === 'filled'
+      ? `color-mix(in srgb, ${colors.accent} 12%, ${colors.bg})`
+      : undefined
+
+  const content = isTwoCol ? (
+    <div
+      style={{
+        display: 'grid',
+        gridTemplateColumns: `${leftWidth}fr ${100 - leftWidth}fr`,
+        gap: divider ? 0 : '24px',
+      }}
+    >
+      <div data-pb-col style={{ minWidth: 0, paddingRight: divider ? '20px' : undefined }}>
+        {headerContent}
+        {detailsBlock && (
+          <div
+            style={{
+              marginTop: hasPhoto
+                ? `${customization.spacing.headerDetailsGap ?? 16}px`
+                : undefined,
+            }}
+          >
+            {detailsBlock}
+          </div>
+        )}
+        <div style={{ marginTop: '12px' }}>{splitLeft.map(renderSection)}</div>
+      </div>
+      <div
+        data-pb-col
+        style={{
+          minWidth: 0,
+          paddingLeft: divider ? '20px' : undefined,
+          borderLeft: divider ? `1px solid ${dim(colors.text)}` : undefined,
+        }}
+      >
+        {splitRight.map(renderSection)}
+      </div>
+    </div>
+  ) : (
+    <div>
+      {headerContent}
+      {!hasPhoto && detailsBlock}
+      <div style={{ marginTop: '12px' }}>{ordered.map(renderSection)}</div>
+    </div>
+  )
 
   const body = (
     <div
@@ -909,41 +1120,22 @@ export function ResumeRenderer({
         color: colors.text,
         padding: `${14 + Number(spacing.marginVertical) * 3}px ${16 + Number(spacing.marginHorizontal) * 3}px`,
         width: `${page.width}px`,
+        border: frameLine,
+        background: frameFill,
       }}
     >
-      {isTwoCol ? (
+      {borderCfg.selectedStyle === 'filled' ? (
         <div
           style={{
-            display: 'grid',
-            gridTemplateColumns: `${leftWidth}fr ${100 - leftWidth}fr`,
-            gap: '24px',
+            background: colors.bg,
+            padding: '12px',
+            border: `1px solid color-mix(in srgb, ${colors.accent} 30%, transparent)`,
           }}
         >
-          <div data-pb-col style={{ minWidth: 0 }}>
-            {headerContent}
-            {detailsBlock && (
-              <div
-                style={{
-                  marginTop: hasPhoto
-                    ? `${customization.spacing.headerDetailsGap ?? 16}px`
-                    : undefined,
-                }}
-              >
-                {detailsBlock}
-              </div>
-            )}
-            <div style={{ marginTop: '12px' }}>{twoColBodies[0].sections.map(renderSection)}</div>
-          </div>
-          <div data-pb-col style={{ minWidth: 0 }}>
-            {twoColBodies[1].sections.map(renderSection)}
-          </div>
+          {content}
         </div>
       ) : (
-        <div>
-          {headerContent}
-          {!hasPhoto && detailsBlock}
-          <div style={{ marginTop: '12px' }}>{ordered.map(renderSection)}</div>
-        </div>
+        content
       )}
     </div>
   )

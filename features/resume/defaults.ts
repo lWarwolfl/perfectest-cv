@@ -183,7 +183,7 @@ export const DEFAULT_CUSTOMIZATION: Customization = {
       },
     },
   },
-  border: { width: { line: 'm', image: 'm', filled: 'm' }, selectedStyle: 'none' },
+  border: { width: { line: 'm', filled: 'm' }, selectedStyle: 'none' },
   header: {
     position: 'top',
     alignText: 'start',
@@ -212,7 +212,13 @@ export const DEFAULT_CUSTOMIZATION: Customization = {
   layout: {
     selected: 'one',
     detailsPosition: 'top',
-    two: { leftWidth: 50, rightWidth: 50, sectionDisplay: 'halfHalf', personalDetails: 'top' },
+    two: {
+      leftWidth: 50,
+      rightWidth: 50,
+      sectionDisplay: 'halfHalf',
+      personalDetails: 'top',
+      divider: false,
+    },
     sectionOrder: {
       mix: ['profile', 'skill', 'work', 'education', 'language', 'interest', 'project'],
       one: { sectionsSorted: [] },
@@ -263,10 +269,8 @@ export const DEFAULT_CUSTOMIZATION: Customization = {
   },
   entryLayout: {
     displayMode: 'dateLocationRight',
-    dateStyle: 'normal',
-    locationStyle: 'normal',
-    subtitleStyle: 'normal',
-    bodyIndentation: '0',
+    metaGap: 10,
+    metaWidth: 34,
     dateLocationOrder: 'dateLocation',
   },
   regional: { pageFormat: 'A4', dateDisplay: 'MM/YYYY', monthFormat: 'MM', dateDelimiter: '/' },

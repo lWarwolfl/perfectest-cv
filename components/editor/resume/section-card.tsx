@@ -20,62 +20,34 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import {
-  BriefcaseBusiness,
-  BookOpen,
-  BookOpenCheck,
   ChevronDown,
-  Code,
   Eye,
   EyeOff,
-  FolderOpen,
-  Globe,
-  GraduationCap,
   GripVertical,
-  Heart,
   Pencil,
   Plus,
-  Quote,
-  SquarePen,
-  Star,
   Trash2,
-  Trophy,
-  UserRound,
-  Users,
-  Award,
 } from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
-import type { TSection, HeadingStyle, SectionType } from '@/features/resume/types'
+import type { TSection, HeadingStyle } from '@/features/resume/types'
 import { SECTION_LABELS } from '@/features/resume/defaults'
+import { SECTION_ICONS } from '@/features/resume/section-icons'
 
-export const SECTION_ICONS: Record<SectionType, LucideIcon> = {
-  profile: UserRound,
-  work: BriefcaseBusiness,
-  education: GraduationCap,
-  skill: Code,
-  language: Globe,
-  interest: Heart,
-  project: FolderOpen,
-  certificate: Award,
-  publication: BookOpen,
-  organisation: Users,
-  course: BookOpenCheck,
-  award: Trophy,
-  reference: Quote,
-  declaration: SquarePen,
-  custom: Star,
-}
+export { SECTION_ICONS }
 
 const HEADING_STYLE_OPTIONS: { value: HeadingStyle; label: string }[] = [
   { value: 'line', label: 'Line' },
-  { value: 'box', label: 'Box' },
+  { value: 'box', label: 'Solid Box' },
   { value: 'underline', label: 'Underline' },
-  { value: 'simple', label: 'Simple' },
+  { value: 'simple', label: 'Bold' },
   { value: 'topBottomLine', label: 'Top & Bottom' },
   { value: 'thickShortUnderline', label: 'Thick Short' },
   { value: 'thinLine', label: 'Thin Line' },
   { value: 'zigZagLine', label: 'Zigzag' },
   { value: 'dottedLine', label: 'Dotted' },
   { value: 'plain', label: 'Plain' },
+  { value: 'sideBar', label: 'Side Bar' },
+  { value: 'boxedOutline', label: 'Outlined Box' },
+  { value: 'doubleLine', label: 'Double Line' },
 ]
 
 export function stripHtml(s?: string) {
@@ -247,11 +219,15 @@ export default function SectionCard({
   const isProfile = section.sectionType === 'profile'
 
   return (
-    <div className="border-border bg-card rounded-xl border">
-      <div className="flex items-center gap-2 p-3">
+    <div className="border-border bg-card group/section hover:border-border/80 rounded-xl border shadow-xs transition-shadow">
+      <div className="flex items-center gap-2 px-2.5 py-2">
         {(() => {
           const Icon = SECTION_ICONS[section.sectionType]
-          return Icon ? <Icon className="text-muted-foreground size-4 shrink-0" /> : null
+          return Icon ? (
+            <span className="bg-muted text-muted-foreground flex size-6 shrink-0 items-center justify-center rounded-md">
+              <Icon className="size-3.5" />
+            </span>
+          ) : null
         })()}
         {editing ? (
           <Input
@@ -385,8 +361,8 @@ export default function SectionCard({
                   </div>
                 </SortableContext>
               </DndContext>
-              <Button variant="outline" size="sm" onClick={onAddEntry}>
-                <Plus className="size-3" /> Add entry
+              <Button variant="outline" size="sm" className="w-full" onClick={onAddEntry}>
+                <Plus className="size-3.5" /> Add entry
               </Button>
             </>
           )}

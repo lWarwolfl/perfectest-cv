@@ -6,9 +6,17 @@ import { Controller, useForm } from 'react-hook-form'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card'
 import { Field, FieldError, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
+import { Spinner } from '@/components/ui/spinner'
 import { AuthBrand } from '@/features/auth/components/auth-brand'
 import { useResetPassword } from '@/features/auth/hooks/auth.hooks'
 import { resetPasswordSchema, type TResetPassword } from '@/features/auth/schemas/auth.schema'
@@ -28,18 +36,22 @@ export function ResetPasswordPageClient() {
   }, [params])
 
   return (
-    <div className="w-full max-w-sm space-y-6">
-      <AuthBrand />
+    <div className="w-full max-w-sm">
+      <div className="mb-6 flex justify-center lg:hidden">
+        <AuthBrand />
+      </div>
       <Card>
         <CardHeader>
-          <CardTitle className="text-2xl">Reset password</CardTitle>
+          <CardTitle className="text-[1.6rem]">Reset password</CardTitle>
           <CardDescription>Choose a new password for your account</CardDescription>
         </CardHeader>
         <CardContent>
           {tokenError ? (
             <div className="space-y-4">
               <p className="text-destructive text-sm">{tokenError}</p>
-              <Button render={<Link href="/auth/forgot-password" />}>Request new link</Button>
+              <Button size="lg" className="w-full" render={<Link href="/auth/forgot-password" />}>
+                Request new link
+              </Button>
             </div>
           ) : (
             <form
@@ -80,12 +92,20 @@ export function ResetPasswordPageClient() {
                   </Field>
                 )}
               />
-              <Button type="submit" disabled={reset.isPending} className="w-full">
+              <Button type="submit" size="lg" disabled={reset.isPending} className="w-full">
+                {reset.isPending && <Spinner />}
                 {reset.isPending ? 'Updating…' : 'Update password'}
               </Button>
             </form>
           )}
         </CardContent>
+        <CardFooter className="justify-center">
+          <p className="text-muted-foreground text-sm">
+            <Link href="/auth/signin" className="text-primary font-medium hover:underline">
+              Back to sign in
+            </Link>
+          </p>
+        </CardFooter>
       </Card>
     </div>
   )

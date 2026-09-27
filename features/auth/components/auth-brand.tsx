@@ -3,22 +3,17 @@
 import Image from 'next/image'
 import logo from '@public/logo.svg'
 import { authClient } from '@/lib/auth/client'
+import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
+import { Separator } from '@/components/ui/separator'
 
-export function AuthBrand() {
+export function AuthBrand({ className }: { className?: string }) {
   return (
-    <div className="flex flex-col items-center gap-3 pb-2">
-      <div className="rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-500 p-[1.5px] shadow-lg shadow-indigo-500/20">
-        <div className="bg-background rounded-[14px] p-3">
-          <Image alt="Perfectest CV logo" src={logo} className="size-12" />
-        </div>
-      </div>
-      <div className="text-center">
-        <p className="bg-gradient-to-r from-indigo-600 to-violet-500 bg-clip-text text-xl font-bold text-transparent">
-          Perfectest CV
-        </p>
-        <p className="text-muted-foreground text-sm">Build the perfect application, every time</p>
-      </div>
+    <div className={cn('flex items-center gap-3', className)}>
+      <Image alt="Perfectest CV" src={logo} className="size-11 shrink-0" />
+      <span className="text-foreground text-[1.075rem] font-semibold tracking-tight">
+        Perfectest CV
+      </span>
     </div>
   )
 }
@@ -51,10 +46,9 @@ export function GoogleButton({ label }: { label: string }) {
     <Button
       type="button"
       variant="outline"
+      size="lg"
       className="w-full"
-      onClick={() =>
-        authClient.signIn.social({ provider: 'google', callbackURL: '/dashboard' })
-      }
+      onClick={() => authClient.signIn.social({ provider: 'google', callbackURL: '/dashboard' })}
     >
       <GoogleIcon className="size-4" />
       {label}
@@ -65,9 +59,9 @@ export function GoogleButton({ label }: { label: string }) {
 export function AuthDivider() {
   return (
     <div className="flex items-center gap-3">
-      <div className="bg-border h-px flex-1" />
+      <Separator className="flex-1" />
       <span className="text-muted-foreground text-xs">or continue with email</span>
-      <div className="bg-border h-px flex-1" />
+      <Separator className="flex-1" />
     </div>
   )
 }

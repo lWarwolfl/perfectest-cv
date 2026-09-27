@@ -2,6 +2,7 @@
 
 import { List, FileText } from 'lucide-react'
 import { CustomizeCard } from './customize-tab-layout'
+import StepperSlider from './stepper-slider'
 import { Label } from '@/components/ui/label'
 import {
   Select,
@@ -11,7 +12,6 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Input } from '@/components/ui/input'
-import { Button } from '@/components/ui/button'
 import type { Customization } from '@/features/resume/types'
 
 interface EntryFormattingSettingsProps {
@@ -19,7 +19,6 @@ interface EntryFormattingSettingsProps {
   onEntryLayoutPatch: (patch: Partial<Customization['entryLayout']>) => void
   onRegionalPatch: (patch: Partial<Customization['regional']>) => void
   onFileNameChange: (fileName: string) => void
-  onReset: () => void
 }
 
 export default function EntryFormattingSettings({
@@ -27,13 +26,13 @@ export default function EntryFormattingSettings({
   onEntryLayoutPatch,
   onRegionalPatch,
   onFileNameChange,
-  onReset,
 }: EntryFormattingSettingsProps) {
+  const entry = customization.entryLayout
   return (
     <CustomizeCard
       title="Dates & Download"
       icon={List}
-      description="Date formats, positions and download file name."
+      description="Where dates and locations sit on each entry, and the downloaded file name."
     >
       <div className="space-y-2">
         <Label>Date format</Label>
@@ -80,16 +79,36 @@ export default function EntryFormattingSettings({
           placeholder="Resume.pdf"
         />
       </div>
-      <div className="bg-muted/40 mt-2 flex items-center justify-between rounded-xl p-4">
-        <Button
-          variant="ghost"
-          size="sm"
-          className="text-destructive hover:bg-destructive/10"
-          onClick={onReset}
-        >
-          Reset Customizations
-        </Button>
-      </div>
+      {entry.displayMode === 'dateLocationLeft' && (
+        <>
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <Label className="text-foreground text-sm font-bold">Date column width</Label>
+              <span className="text-foreground text-sm font-semibold">{entry.metaWidth ?? 34}%</span>
+            </div>
+            <StepperSlider
+              min={15}
+              max={50}
+              step={1}
+              value={entry.metaWidth ?? 34}
+              onChange={(v) => onEntryLayoutPatch({ metaWidth: v })}
+            />
+          </div>
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <Label className="text-foreground text-sm font-bold">Gap to content</Label>
+              <span className="text-foreground text-sm font-semibold">{entry.metaGap ?? 10}px</span>
+            </div>
+            <StepperSlider
+              min={0}
+              max={40}
+              step={1}
+              value={entry.metaGap ?? 10}
+              onChange={(v) => onEntryLayoutPatch({ metaGap: v })}
+            />
+          </div>
+        </>
+      )}
     </CustomizeCard>
   )
 }
