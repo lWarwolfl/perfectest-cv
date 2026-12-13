@@ -35,7 +35,7 @@ export function ApplicationCountSection({
                   title={`${stage.name}: ${stage.count}`}
                   style={{
                     width: `${(stage.count / total) * 100}%`,
-                    background: stage.color || `var(--chart-${(i % 5) + 1})`,
+                    background: `var(--chart-${(i % 5) + 1})`,
                   }}
                   className="h-full"
                 />
@@ -46,7 +46,7 @@ export function ApplicationCountSection({
               <li key={stage.name} className="flex items-center gap-2.5 text-sm">
                 <span
                   className="size-2.5 shrink-0 rounded-full"
-                  style={{ background: stage.color || `var(--chart-${(i % 5) + 1})` }}
+                  style={{ background: `var(--chart-${(i % 5) + 1})` }}
                 />
                 <span className="min-w-0 flex-1 truncate">{stage.name}</span>
                 <span className="text-muted-foreground tabular-nums">{stage.count}</span>

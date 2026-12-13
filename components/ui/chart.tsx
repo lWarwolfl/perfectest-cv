@@ -248,13 +248,23 @@ function ChartTooltipContent({
 
 const ChartLegend = RechartsPrimitive.Legend
 
+function legendItemInactive(item: { inactive?: boolean; payload?: unknown }) {
+  if (item.inactive) return true
+  const payload = item.payload
+  if (payload && typeof payload === 'object' && 'inactive' in payload) {
+    return Boolean((payload as { inactive?: boolean }).inactive)
+  }
+  return false
+}
+
 function ChartLegendContent({
   className,
   hideIcon = false,
   payload,
   verticalAlign = 'bottom',
   nameKey,
-}: React.ComponentProps<'div'> & {
+  onClick,
+}: Omit<React.ComponentProps<'div'>, 'onClick'> & {
   hideIcon?: boolean
   nameKey?: string
 } & RechartsPrimitive.DefaultLegendContentProps) {
@@ -267,7 +277,7 @@ function ChartLegendContent({
   return (
     <div
       className={cn(
-        'flex items-center justify-center gap-4',
+        'flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5',
         verticalAlign === 'top' ? 'pb-3' : 'pt-3',
         className
       )}
@@ -277,12 +287,17 @@ function ChartLegendContent({
         .map((item, index) => {
           const key = `${nameKey ?? item.dataKey ?? 'value'}`
           const itemConfig = getPayloadConfigFromPayload(config, item, key)
+          const inactive = legendItemInactive(item)
 
           return (
-            <div
+            <button
               key={index}
+              type="button"
+              aria-pressed={!inactive}
+              onClick={(event) => onClick?.(item, index, event)}
               className={cn(
-                '[&>svg]:text-muted-foreground flex items-center gap-1.5 [&>svg]:h-3 [&>svg]:w-3'
+                'inline-flex cursor-pointer items-center gap-1.5 border-0 bg-transparent p-0 font-inherit text-inherit [&>svg]:h-3 [&>svg]:w-3',
+                inactive && 'text-muted-foreground line-through opacity-40'
               )}
             >
               {itemConfig?.icon && !hideIcon ? (
@@ -291,12 +306,12 @@ function ChartLegendContent({
                 <div
                   className="h-2 w-2 shrink-0 rounded-[2px]"
                   style={{
-                    backgroundColor: item.color,
+                    backgroundColor: inactive ? 'var(--muted-foreground)' : item.color,
                   }}
                 />
               )}
               {itemConfig?.label}
-            </div>
+            </button>
           )
         })}
     </div>

@@ -1,6 +1,8 @@
 'use client'
 
+import { useState } from 'react'
 import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, XAxis } from 'recharts'
+import type { LegendPayload } from 'recharts'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import {
   ChartContainer,
@@ -31,11 +33,24 @@ export function DashboardCharts({
   docsByDay: { day: string; resumes: number; letters: number }[]
   jobStatus: { name: string; count: number; color?: string }[]
 }) {
+  const [hiddenJobs, setHiddenJobs] = useState<Record<string, boolean>>({})
+  const [hiddenDocs, setHiddenDocs] = useState<Record<string, boolean>>({})
+
+  const toggle = (current: Record<string, boolean>, item: LegendPayload) => {
+    const key = String(item.dataKey ?? item.value ?? '')
+    if (!key) return current
+    return { ...current, [key]: !current[key] }
+  }
+
+  const pieData = jobStatus.map((stage, index) => ({
+    ...stage,
+    count: hiddenJobs[stage.name] ? 0 : stage.count,
+    inactive: Boolean(hiddenJobs[stage.name]),
+    fill: CHART_COLORS[index % CHART_COLORS.length],
+  }))
+
   const jobConfig = Object.fromEntries(
-    jobStatus.map((s, i) => [
-      s.name,
-      { label: s.name, color: s.color || CHART_COLORS[i % CHART_COLORS.length] },
-    ])
+    pieData.map((stage) => [stage.name, { label: stage.name, color: stage.fill }])
   ) satisfies ChartConfig
 
   return (
@@ -49,12 +64,15 @@ export function DashboardCharts({
           <ChartContainer config={jobConfig} className="mx-auto aspect-square max-h-[260px]">
             <PieChart>
               <ChartTooltip content={<ChartTooltipContent hideLabel />} />
-              <Pie data={jobStatus} dataKey="count" nameKey="name" innerRadius={60} strokeWidth={4}>
-                {jobStatus.map((s, i) => (
-                  <Cell key={s.name} fill={s.color || CHART_COLORS[i % CHART_COLORS.length]} />
+              <Pie data={pieData} dataKey="count" nameKey="name" innerRadius={60} strokeWidth={4}>
+                {pieData.map((stage) => (
+                  <Cell key={stage.name} fill={stage.fill} />
                 ))}
               </Pie>
-              <ChartLegend content={<ChartLegendContent nameKey="name" />} />
+              <ChartLegend
+                content={<ChartLegendContent nameKey="name" />}
+                onClick={(item) => setHiddenJobs((current) => toggle(current, item))}
+              />
             </PieChart>
           </ChartContainer>
         </CardContent>
@@ -78,9 +96,24 @@ export function DashboardCharts({
                 minTickGap={20}
               />
               <ChartTooltip content={<ChartTooltipContent hideLabel />} />
-              <ChartLegend content={<ChartLegendContent />} />
-              <Bar dataKey="resumes" fill="var(--chart-1)" radius={4} barSize={14} />
-              <Bar dataKey="letters" fill="var(--chart-3)" radius={4} barSize={14} />
+              <ChartLegend
+                content={<ChartLegendContent />}
+                onClick={(item) => setHiddenDocs((current) => toggle(current, item))}
+              />
+              <Bar
+                dataKey="resumes"
+                fill="var(--chart-1)"
+                radius={4}
+                barSize={14}
+                hide={Boolean(hiddenDocs.resumes)}
+              />
+              <Bar
+                dataKey="letters"
+                fill="var(--chart-3)"
+                radius={4}
+                barSize={14}
+                hide={Boolean(hiddenDocs.letters)}
+              />
             </BarChart>
           </ChartContainer>
         </CardContent>
