@@ -149,8 +149,8 @@ export default function ResumesPage() {
           </button>
 
           {isLoading
-            ? Array.from({ length: 3 }, (_, i) => (
-                <div key={i} className="space-y-3">
+            ? Array.from({ length: 2 }, (_, i) => (
+                <div key={i} className={i === 0 ? 'space-y-3' : 'hidden space-y-3 md:block'}>
                   <Skeleton className="aspect-210/297 rounded-xl" />
                   <Skeleton className="h-4 w-40 rounded-md" />
                 </div>

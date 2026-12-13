@@ -1,8 +1,10 @@
 'use client'
 
 import { useState } from 'react'
-import { List, Palette, Rows3, Sparkles, UserRound } from 'lucide-react'
-import CustomizeTabLayout, { type CustomizeGroup } from './customize-tab-layout'
+import { Heading, List, Palette, Rows3, Sparkles, UserRound } from 'lucide-react'
+import { Label } from '@/components/ui/label'
+import { cn } from '@/lib/utils'
+import CustomizeTabLayout, { CustomizeCard, type CustomizeGroup } from './customize-tab-layout'
 import PresetGallery from './preset-gallery'
 import PageFrameSettings from './page-frame-settings'
 import TemplateLayoutSettings from './template-layout-settings'
@@ -23,6 +25,50 @@ interface StyleSettingsProps {
   onChange: (next: Customization) => void
   onReorderSections: (sectionIds: string[]) => void
   onToggleSection: (sectionId: string, hidden: boolean) => void
+}
+
+const TITLE_ICON_OPTIONS: { value: Customization['heading']['icons']; label: string }[] = [
+  { value: 'none', label: 'Off' },
+  { value: 'outline', label: 'Outline' },
+  { value: 'filled', label: 'Filled' },
+]
+
+function SectionTitleSettings({
+  icons,
+  onChange,
+}: {
+  icons: Customization['heading']['icons']
+  onChange: (icons: Customization['heading']['icons']) => void
+}) {
+  return (
+    <CustomizeCard
+      title="Section titles"
+      icon={Heading}
+      description="Show or hide the icon beside each section title."
+    >
+      <div className="space-y-2">
+        <Label className="text-foreground text-sm font-bold">Title icons</Label>
+        <div className="grid grid-cols-3 gap-2" role="group" aria-label="Title icons">
+          {TITLE_ICON_OPTIONS.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              aria-pressed={icons === option.value}
+              onClick={() => onChange(option.value)}
+              className={cn(
+                'rounded-xl border px-2 py-2 text-xs transition-colors',
+                icons === option.value
+                  ? 'border-primary bg-primary/10 text-primary font-semibold'
+                  : 'border-border bg-card text-foreground hover:bg-muted'
+              )}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+      </div>
+    </CustomizeCard>
+  )
 }
 
 const GROUPS: CustomizeGroup[] = [
@@ -101,6 +147,13 @@ export default function StyleSettings({
           onFontChange={(patch) => {
             store.patchFont(patch)
             emit({ font: { ...customization.font, ...patch } })
+          }}
+        />
+        <SectionTitleSettings
+          icons={customization.heading.icons}
+          onChange={(icons) => {
+            store.patchHeading({ icons })
+            emit({ heading: { ...customization.heading, icons } })
           }}
         />
         <ColorThemeSettings
