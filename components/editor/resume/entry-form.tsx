@@ -225,18 +225,13 @@ export function EntryForm({
           <div className="flex-1 space-y-1.5">
             <span className="text-muted-foreground text-xs font-medium">Start</span>
             <MonthYearPicker
-              value={
-                e.startDate?.month && e.startDate?.year
-                  ? `${e.startDate.month}/${e.startDate.year}`
-                  : e.startDate?.year || ''
-              }
-              onChange={(v) => {
-                const [m, y] = v.split('/')
+              value={e.startDate}
+              onChange={({ month, year }) => {
                 up({
                   startDate: {
                     hide: false,
-                    year: y || '',
-                    month: m || '',
+                    year,
+                    month,
                     ongoing: false,
                     onlyYear: false,
                     customOngoingWord: 'present',
@@ -248,19 +243,14 @@ export function EntryForm({
           <div className="flex-1 space-y-1.5">
             <span className="text-muted-foreground text-xs font-medium">End</span>
             <MonthYearPicker
-              value={
-                e.endDate?.month && e.endDate?.year
-                  ? `${e.endDate.month}/${e.endDate.year}`
-                  : e.endDate?.year || ''
-              }
-              onChange={(v) => {
-                const [m, y] = v.split('/')
+              value={e.endDate}
+              onChange={({ month, year }) => {
                 up({
                   endDate: {
                     hide: false,
-                    year: y || '',
-                    month: m || '',
-                    ongoing: !v,
+                    year,
+                    month,
+                    ongoing: !month && !year,
                     onlyYear: false,
                     customOngoingWord: 'present',
                   },
@@ -487,14 +477,13 @@ export function EntryForm({
           <div className="flex-1 space-y-1.5">
             <span className="text-muted-foreground text-xs font-medium">Start</span>
             <MonthYearPicker
-              value={`${e.startDate.month}/${e.startDate.year}`.replace(/^\/|\/$/g, '')}
-              onChange={(v) => {
-                const [m, y] = v.split('/')
+              value={e.startDate}
+              onChange={({ month, year }) => {
                 up({
                   startDate: {
                     hide: false,
-                    year: y || '',
-                    month: m || '',
+                    year,
+                    month,
                     ongoing: false,
                     onlyYear: false,
                     customOngoingWord: 'present',
@@ -506,19 +495,14 @@ export function EntryForm({
           <div className="flex-1 space-y-1.5">
             <span className="text-muted-foreground text-xs font-medium">End</span>
             <MonthYearPicker
-              value={
-                e.endDate.ongoing
-                  ? ''
-                  : `${e.endDate.month}/${e.endDate.year}`.replace(/^\/|\/$/g, '')
-              }
-              onChange={(v) => {
-                const [m, y] = v.split('/')
+              value={e.endDate}
+              onChange={({ month, year }) => {
                 up({
                   endDate: {
                     hide: false,
-                    year: y || '',
-                    month: m || '',
-                    ongoing: !v,
+                    year,
+                    month,
+                    ongoing: !month && !year,
                     onlyYear: false,
                     customOngoingWord: 'present',
                   },
