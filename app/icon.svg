@@ -1,13 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Perfectest CV">
-  <defs>
-    <linearGradient id="tile" x1="0" y1="0" x2="0.65" y2="1">
-      <stop offset="0" stop-color="#5b52ee"/>
-      <stop offset="1" stop-color="#3f37b5"/>
-    </linearGradient>
-  </defs>
-  <rect width="512" height="512" rx="116" fill="url(#tile)"/>
-  <rect x="1" y="1" width="510" height="510" rx="115" fill="none" stroke="#ffffff" stroke-opacity="0.14"/>
-  <rect x="120" y="86" width="272" height="340" rx="40" fill="#ffffff"/>
-  <rect x="164" y="150" width="150" height="34" rx="17" fill="#3f37b5"/>
-  <path d="M176 300L240 364L336 236" fill="none" stroke="#15a34a" stroke-width="64" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect width="512" height="512" rx="116" fill="#243e66"/>
+  <path fill="#f7f4ee" d="M136 156c0-26 22-48 48-48h132l60 60v180c0 26-22 48-48 48H184c-26 0-48-22-48-48V156z"/>
+  <path fill="#e3d8c4" d="M316 108v60h60z"/>
+  <rect x="176" y="206" width="128" height="22" rx="11" fill="#243e66"/>
+  <rect x="176" y="248" width="92" height="14" rx="7" fill="#8ea0b4"/>
 </svg>
