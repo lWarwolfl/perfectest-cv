@@ -80,6 +80,7 @@ export default async function DashboardPage() {
     { label: 'Tracked jobs', value: cards.length, href: '/tracker', icon: KanbanSquare },
   ]
   const pipelineTotal = jobStatus.reduce((sum, s) => sum + s.count, 0)
+  const documentTotal = resumes.length + letters.length
 
   return (
     <div className="space-y-6">
@@ -102,12 +103,12 @@ export default async function DashboardPage() {
       </div>
 
       <Card className="py-0">
-        <CardContent className="grid divide-y sm:grid-cols-3 sm:divide-x sm:divide-y-0 [&>*]:px-5 [&>*]:py-4">
+        <div className="grid min-w-0 divide-y overflow-hidden sm:grid-cols-3 sm:divide-x sm:divide-y-0">
           {stats.map((s) => (
             <Link
               key={s.label}
               href={s.href}
-              className="group hover:bg-muted/40 flex items-center gap-3.5 transition-colors"
+              className="group hover:bg-muted/40 flex items-center gap-3.5 px-5 py-4 transition-colors"
             >
               <span className="bg-primary/10 text-primary flex size-10 shrink-0 items-center justify-center rounded-xl">
                 <s.icon className="size-[1.1rem]" />
@@ -119,7 +120,7 @@ export default async function DashboardPage() {
               <ArrowUpRight className="text-muted-foreground size-4 shrink-0 opacity-0 transition-opacity group-hover:opacity-100" />
             </Link>
           ))}
-        </CardContent>
+        </div>
       </Card>
 
       <div className="grid gap-4 lg:grid-cols-3">
@@ -168,21 +169,38 @@ export default async function DashboardPage() {
         <Card>
           <CardContent className="space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold">Application pipeline</h2>
+              <h2 className="text-sm font-semibold">Application count</h2>
               <Button variant="ghost" size="xs" render={<Link href="/tracker" />}>
                 Board
               </Button>
             </div>
-            {pipelineTotal === 0 ? (
-              <p className="text-muted-foreground py-6 text-center text-sm">
-                No jobs tracked yet.
+            <div>
+              <p className="stat-value">{pipelineTotal}</p>
+              <p className="text-muted-foreground text-xs">
+                {pipelineTotal === 1 ? 'Application' : 'Applications'}
+                {columns.length > 0
+                  ? ` across ${columns.length} ${columns.length === 1 ? 'stage' : 'stages'}`
+                  : ''}
               </p>
+            </div>
+            <ul className="space-y-1.5 text-sm">
+              <li className="flex items-center justify-between gap-3">
+                <span>Resumes</span>
+                <span className="text-muted-foreground tabular-nums">{resumes.length}</span>
+              </li>
+              <li className="flex items-center justify-between gap-3">
+                <span>Cover letters</span>
+                <span className="text-muted-foreground tabular-nums">{letters.length}</span>
+              </li>
+              <li className="border-border flex items-center justify-between gap-3 border-t pt-1.5 font-medium">
+                <span>Documents</span>
+                <span className="tabular-nums">{documentTotal}</span>
+              </li>
+            </ul>
+            {pipelineTotal === 0 ? (
+              <p className="text-muted-foreground text-sm">No jobs tracked yet.</p>
             ) : (
               <>
-                <p className="text-muted-foreground text-xs">
-                  {pipelineTotal} {pipelineTotal === 1 ? 'application' : 'applications'} across{' '}
-                  {columns.length} {columns.length === 1 ? 'stage' : 'stages'}
-                </p>
                 <div className="flex h-2 overflow-hidden rounded-full">
                   {jobStatus
                     .filter((s) => s.count > 0)

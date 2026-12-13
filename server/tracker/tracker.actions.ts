@@ -11,14 +11,14 @@ type TrackerColumn = { id: string; name: string; cardIds: string[]; color?: stri
 type TrackerCardRow = typeof TrackerCard.$inferSelect
 
 const COLUMN_COLORS = [
-  '#6366f1',
-  '#22c55e',
-  '#f97316',
-  '#06b6d4',
-  '#ef4444',
-  '#a855f7',
-  '#eab308',
-  '#14b8a6',
+  '#243e66',
+  '#3d6b5a',
+  '#8a6232',
+  '#4d6270',
+  '#8f4d3a',
+  '#3e5c6e',
+  '#6b5b3e',
+  '#4a5d4e',
 ]
 
 export async function getTrackerAction() {

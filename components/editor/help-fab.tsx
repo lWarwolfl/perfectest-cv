@@ -9,7 +9,7 @@ export function HelpFab({ onClick, label }: { onClick: () => void; label: string
       onClick={onClick}
       aria-label={label}
       title={label}
-      className="fixed right-6 bottom-6 z-40 flex size-12 items-center justify-center rounded-full bg-gradient-to-br from-violet-600 via-fuchsia-500 to-orange-400 text-white shadow-xl shadow-fuchsia-500/30 ring-1 ring-white/40 transition-transform outline-none hover:scale-105 focus-visible:scale-105 active:scale-95"
+      className="bg-primary text-primary-foreground shadow-pop fixed right-6 bottom-6 z-40 flex size-12 items-center justify-center rounded-full outline-none transition-colors hover:bg-primary/90 focus-visible:ring-3 focus-visible:ring-ring/40"
     >
       <CircleHelp className="size-5" />
     </button>

@@ -801,7 +801,7 @@ export default function TrackerPage() {
                   >
                     <div className="flex items-center gap-1.5 px-2.5 pt-2.5 pb-2">
                       <ColorPicker
-                        value={col.color || '#6366f1'}
+                        value={col.color || '#243e66'}
                         onChange={(hex) => {
                           const cols = columns.map((c) =>
                             c.id === col.id ? { ...c, color: hex } : c
