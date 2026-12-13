@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Perfectest CV">
-  <rect width="512" height="512" rx="116" fill="#243e66"/>
-  <path fill="#f7f4ee" d="M136 156c0-26 22-48 48-48h132l60 60v180c0 26-22 48-48 48H184c-26 0-48-22-48-48V156z"/>
-  <path fill="#e3d8c4" d="M316 108v60h60z"/>
-  <rect x="176" y="206" width="128" height="22" rx="11" fill="#243e66"/>
-  <rect x="176" y="248" width="92" height="14" rx="7" fill="#8ea0b4"/>
+  <rect width="512" height="512" rx="156" fill="#243e66"/>
+  <g fill="none" stroke="#f7f4ee" stroke-width="72" stroke-linecap="round">
+    <circle cx="254" cy="228" r="108"/>
+    <path d="M146 228V404"/>
+  </g>
 </svg>

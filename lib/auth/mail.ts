@@ -39,12 +39,8 @@ export async function sendBrandEmail({
     <div style="background:${BRAND.ink};padding:28px 32px;">
       <table role="presentation" cellpadding="0" cellspacing="0"><tr>
         <td style="width:44px;vertical-align:middle;">
-          <div style="width:44px;height:44px;border-radius:12px;background:${BRAND.ink};border:1px solid rgba(247,244,238,0.28);">
-            <div style="width:22px;height:28px;margin:8px auto 0;background:${BRAND.paper};border-radius:3px;">
-              <div style="width:12px;height:3px;margin:9px 0 0 5px;background:${BRAND.ink};border-radius:2px;"></div>
-              <div style="width:8px;height:2px;margin:4px 0 0 5px;background:${BRAND.rule};border-radius:2px;"></div>
-            </div>
-          </div>
+          <div style="width:28px;height:28px;margin-left:10px;border:5px solid ${BRAND.paper};border-radius:50%;box-sizing:border-box;"></div>
+          <div style="width:5px;height:16px;margin-left:10px;margin-top:-8px;background:${BRAND.paper};border-radius:5px;"></div>
         </td>
         <td style="padding-left:12px;font-size:20px;font-weight:600;color:${BRAND.paper};">Perfectest CV</td>
       </tr></table>
