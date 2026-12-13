@@ -605,7 +605,7 @@ export default function TrackerPage() {
                                 setConfirmDelete({ kind: 'column', id: col.id, title: col.name })
                               }
                             >
-                              <Trash2 /> Delete column
+                              <Trash2 /> Delete
                             </DropdownMenuItem>
                           )}
                         </DropdownMenuContent>
