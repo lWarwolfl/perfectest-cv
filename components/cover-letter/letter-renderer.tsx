@@ -1,7 +1,9 @@
 import type { LetterContentPatch } from '@/server/letter/letter.actions'
 import type { LetterDesign } from '@/features/letter/types'
 import { normalizeLetterDesign } from '@/features/letter/types'
-import type { Customization } from '@/features/resume/types'
+import { customizationColors } from '@/features/resume/customization'
+import { headerIconStyle } from '@/features/resume/header-icon-style'
+import { DocumentLink } from '@/features/resume/components/document-link'
 import { PAGE_PX } from '@/features/resume/components/resume-renderer'
 import { Paginated } from '@/components/common/paginated'
 import { fontCss } from '@/features/resume/fonts'
@@ -18,32 +20,6 @@ const CONTACT_ICONS: Record<string, typeof Mail> = {
 }
 
 const SIZE_PX = { xs: 58, s: 77, m: 96, l: 115, xl: 134 } as const
-
-function iconWrapCls(
-  style: Customization['header']['iconStyle'],
-  accent: string,
-  text: string,
-  useAccent: boolean
-) {
-  const c = useAccent ? accent : text
-  switch (style) {
-    case 'filled-circle':
-      return { background: c, color: '#ffffff', borderRadius: '9999px', padding: '3px' }
-    case 'soft-badge':
-      return {
-        background: `color-mix(in srgb, ${c} 15%, transparent)`,
-        color: c,
-        borderRadius: '6px',
-        padding: '3px',
-      }
-    case 'neutral-gray':
-      return { color: '#9ca3af' }
-    case 'primary-accent':
-      return { color: c }
-    default:
-      return { color: useAccent ? accent : text }
-  }
-}
 
 function detailHref(key: string, form: LetterContentPatch) {
   switch (key) {
@@ -83,26 +59,6 @@ function detailText(key: string, form: LetterContentPatch) {
   }
 }
 
-function letterColorStyle(c: Customization) {
-  const basic = c.colors.basic
-  if (basic.selected === 'multi') {
-    return {
-      accent: basic.multi?.accentColor || '#044cb5',
-      text: basic.multi?.textColor || '#000000',
-      bg: basic.multi?.backgroundColor || '#ffffff',
-      secondary:
-        c.colors.basic.secondary ||
-        `color-mix(in srgb, ${basic.multi?.textColor || '#000000'} 55%, #888888)`,
-    }
-  }
-  return {
-    accent: basic.single || '#044cb5',
-    text: '#000000',
-    bg: '#ffffff',
-    secondary: c.colors.basic.secondary || undefined,
-  }
-}
-
 export function LetterRenderer({
   form,
   design: rawDesign,
@@ -116,7 +72,7 @@ export function LetterRenderer({
 }) {
   const design = normalizeLetterDesign(rawDesign)
   const c = design.customization
-  const colors = letterColorStyle(c)
+  const colors = customizationColors(c)
   const header = c.header
   const spacing = c.spacing
   const fontFamily = fontCss(c.font.fontFamily)
@@ -167,7 +123,7 @@ export function LetterRenderer({
   )
   const hasPhoto = Boolean(photoPosition.show && form.senderPhotoImageId)
   const photoTop = photoPosition.position === 'top'
-  const centered = header.alignText === 'center' || photoTop
+  const centered = header.alignText === 'center'
   const sameLineCentered = centered && header.jobTitlePosition === 'sameLine'
 
   const detailKeys = ['displayEmail', 'phone', 'address', 'website', 'linkedIn', 'github'].filter(
@@ -206,12 +162,7 @@ export function LetterRenderer({
               display: 'inline-flex',
               marginRight: '4px',
               verticalAlign: 'middle',
-              ...iconWrapCls(
-                header.iconStyle,
-                colors.accent,
-                colors.text,
-                c.applyAccentColor.icons
-              ),
+              ...headerIconStyle(header, colors.accent, colors.text, c.applyAccentColor.icons),
             }}
           >
             <IconCmp style={{ width: iconSize, height: iconSize }} />
@@ -233,14 +184,7 @@ export function LetterRenderer({
             {sep}
             {icon}
             {link ? (
-              <a
-                href={link}
-                target="_blank"
-                rel="noreferrer"
-                style={{ color: 'inherit', textDecoration: 'none' }}
-              >
-                {chip.text}
-              </a>
+              <DocumentLink label={chip.text} href={link} links={c.links} accent={colors.accent} />
             ) : (
               chip.text
             )}
@@ -272,7 +216,7 @@ export function LetterRenderer({
         alignItems: photoTop || hasPhoto ? 'center' : 'flex-start',
         justifyContent: 'space-between',
         gap: '16px',
-        marginBottom: '16px',
+        marginBottom: `${spacing.headerDetailsGap ?? 16}px`,
       }}
     >
       {(photoPosition.position === 'left' || photoTop) && photoEl}
@@ -283,7 +227,7 @@ export function LetterRenderer({
             flexDirection: header.jobTitlePosition === 'sameLine' ? 'row' : 'column',
             alignItems: centered ? 'center' : 'baseline',
             justifyContent: sameLineCentered ? 'center' : undefined,
-            columnGap: `${spacing.headerTitleGap ?? 12}px`,
+            gap: `${spacing.headerTitleGap ?? 12}px`,
           }}
         >
           <h1
@@ -311,7 +255,7 @@ export function LetterRenderer({
           )}
         </div>
         {hasPhoto && detailsBlock && (
-          <div style={{ marginTop: `${spacing.headerDetailsGap ?? 4}px` }}>{detailsBlock}</div>
+          <div style={{ marginTop: `${spacing.headerDetailsGap ?? 16}px` }}>{detailsBlock}</div>
         )}
       </div>
       {photoPosition.position === 'right' && photoEl}

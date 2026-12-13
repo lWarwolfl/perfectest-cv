@@ -14,6 +14,7 @@ import EntryFormattingSettings from './entry-formatting-settings'
 import SkillsStyleSettings from './skills/skills-style-settings'
 import SectionDisplayPanel from './skills/section-display-panel'
 import { useResumeStyleStore } from '@/stores/use-resume-style-store'
+import { customizationColors } from '@/features/resume/customization'
 import { DEFAULT_CUSTOMIZATION } from '@/features/resume/defaults'
 import type { Customization, TSection } from '@/features/resume/types'
 
@@ -51,13 +52,7 @@ export default function StyleSettings({
     emit(patch)
   }
 
-  const accentSource = customization.colors
-  const accent =
-    accentSource.mode === 'advanced'
-      ? accentSource.advanced.single
-      : accentSource.basic.selected === 'multi'
-        ? accentSource.basic.multi.accentColor
-        : accentSource.basic.single
+  const { accent } = customizationColors(customization)
 
   const sectionDisplays = (
     <>
@@ -87,6 +82,7 @@ export default function StyleSettings({
   const panels: Record<string, React.ReactNode> = {
     presets: (
       <PresetGallery
+        customization={customization}
         onApply={apply}
         onReset={() => {
           store.reset()

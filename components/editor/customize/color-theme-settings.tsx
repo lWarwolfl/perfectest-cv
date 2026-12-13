@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label'
 import { Checkbox } from '@/components/ui/checkbox'
 import { ColorPicker } from '@/components/ui/color-picker'
 import type { Customization } from '@/features/resume/types'
+import { withAccent } from '@/features/resume/customization'
 
 interface ColorThemeSettingsProps {
   customization: Customization
@@ -53,14 +54,20 @@ export default function ColorThemeSettings({
   onPatch,
   onApplyAccentPatch,
 }: ColorThemeSettingsProps) {
-  const basic = customization.colors.basic
+  const colors = customization.colors
+  const basic =
+    colors.mode === 'advanced'
+      ? {
+          ...colors.basic,
+          single: colors.advanced.single,
+          singleCustom: colors.advanced.single,
+          selected: colors.advanced.selected,
+          multi: colors.advanced.multi.light,
+        }
+      : colors.basic
   const [customOpen, setCustomOpen] = useState(false)
 
-  const setSingle = (hex: string) =>
-    onPatch({
-      mode: 'basic',
-      basic: { ...basic, single: hex, singleCustom: hex, selected: 'single' },
-    })
+  const setSingle = (hex: string) => onPatch(withAccent({ ...colors, mode: 'basic', basic }, hex))
 
   return (
     <CustomizeCard
@@ -74,7 +81,9 @@ export default function ColorThemeSettings({
             key={hex}
             type="button"
             className={`flex size-8 cursor-pointer items-center justify-center rounded-full border-2 transition-transform hover:scale-110 ${
-              basic.single === hex ? 'ring-primary ring-2 ring-offset-2' : ''
+              (basic.selected === 'multi' ? basic.multi.accentColor : basic.single) === hex
+                ? 'ring-primary ring-2 ring-offset-2'
+                : ''
             }`}
             style={{ backgroundColor: hex }}
             onClick={() => setSingle(hex)}
@@ -93,13 +102,8 @@ export default function ColorThemeSettings({
         <div className="space-y-2">
           <HexField
             label="Accent"
-            value={basic.singleCustom}
-            onChange={(hex) =>
-              onPatch({
-                mode: 'basic',
-                basic: { ...basic, single: hex, singleCustom: hex, selected: 'single' },
-              })
-            }
+            value={basic.selected === 'multi' ? basic.multi.accentColor : basic.singleCustom}
+            onChange={setSingle}
           />
           <HexField
             label="Secondary"

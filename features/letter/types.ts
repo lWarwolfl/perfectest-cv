@@ -1,5 +1,6 @@
 import { DEFAULT_CUSTOMIZATION } from '@/features/resume/defaults'
 import type { Customization } from '@/features/resume/types'
+import { normalizeCustomization } from '@/features/resume/customization'
 
 export interface LetterDesign {
   customization: Customization
@@ -29,25 +30,7 @@ type LegacyDesign = Partial<LetterDesign> & {
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n))
 
 export function mergeCustomization(saved?: Partial<Customization> | null): Customization {
-  const out = { ...DEFAULT_CUSTOMIZATION } as unknown as Record<string, unknown>
-  if (!saved) return out as unknown as Customization
-  for (const key of Object.keys(DEFAULT_CUSTOMIZATION) as (keyof Customization)[]) {
-    const value = saved[key] as unknown
-    const base = DEFAULT_CUSTOMIZATION[key] as unknown
-    if (
-      base &&
-      typeof base === 'object' &&
-      !Array.isArray(base) &&
-      value &&
-      typeof value === 'object' &&
-      !Array.isArray(value)
-    ) {
-      out[key] = { ...(base as Record<string, unknown>), ...(value as Record<string, unknown>) }
-    } else if (value !== undefined && value !== null) {
-      out[key] = value
-    }
-  }
-  return out as unknown as Customization
+  return normalizeCustomization(saved)
 }
 
 export function normalizeLetterDesign(saved?: LetterDesign | LegacyDesign | null): LetterDesign {

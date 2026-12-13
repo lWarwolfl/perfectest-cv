@@ -16,9 +16,12 @@ import {
   EMPTY_PERSONAL_DETAILS,
 } from '@/features/resume/defaults'
 import { SECTION_ICONS } from '@/features/resume/section-icons'
+import { customizationColors, normalizeCustomization } from '@/features/resume/customization'
+import { headerIconStyle } from '@/features/resume/header-icon-style'
+import { DocumentLink } from './document-link'
 import { fontCss } from '@/features/resume/fonts'
 import { Paginated } from '@/components/common/paginated'
-import { ExternalLink, Link as LinkIcon, Mail, Phone, Globe, AtSign, MapPin } from 'lucide-react'
+import { Link as LinkIcon, Mail, Phone, Globe, AtSign, MapPin } from 'lucide-react'
 
 export const PAGE_PX = {
   A4: { width: 794, height: 1123 },
@@ -36,40 +39,6 @@ const CONTACT_ICONS: Record<string, typeof Mail> = {
 }
 
 const SIZE_PX = { xs: 58, s: 77, m: 96, l: 115, xl: 134 } as const
-
-function iconWrapCls(
-  style: Customization['header']['iconStyle'],
-  accent: string,
-  text: string,
-  useAccent: boolean,
-  frame?: Customization['header']['iconFrame'],
-  frameStyle?: Customization['header']['iconFrameStyle']
-) {
-  const c = useAccent ? accent : text
-  if (frame && frame !== 'none') {
-    const radius = frame === 'circle' ? '9999px' : frame === 'square' ? '2px' : '7px'
-    return frameStyle === 'outline'
-      ? { border: `1px solid ${c}`, color: c, borderRadius: radius, padding: '4px' }
-      : { background: c, color: '#ffffff', borderRadius: radius, padding: '3px' }
-  }
-  switch (style) {
-    case 'filled-circle':
-      return { background: c, color: '#ffffff', borderRadius: '9999px', padding: '3px' }
-    case 'soft-badge':
-      return {
-        background: `color-mix(in srgb, ${c} 15%, transparent)`,
-        color: c,
-        borderRadius: '6px',
-        padding: '3px',
-      }
-    case 'neutral-gray':
-      return { color: '#9ca3af' }
-    case 'primary-accent':
-      return { color: c }
-    default:
-      return { color: useAccent ? accent : text }
-  }
-}
 
 function dateStr(d: DateObject, dateDisplay: string) {
   if (!d) return ''
@@ -90,36 +59,6 @@ function formatDateRange(start: DateObject, end: DateObject, dateDisplay: string
   const e = dateStr(end, dateDisplay)
   if (!s && !e) return ''
   return [s, e].filter(Boolean).join(' - ')
-}
-
-function colorStyle(customization: Customization) {
-  const merged = {
-    ...customization,
-    colors: { ...DEFAULT_CUSTOMIZATION.colors, ...customization.colors },
-  } as Customization
-  const colors = merged.colors
-  const basic = colors.basic
-  const multi = colors.mode === 'advanced' ? colors.advanced.multi.light : basic.multi
-  const accent =
-    colors.mode === 'advanced'
-      ? colors.advanced.single
-      : basic.selected === 'multi'
-        ? multi.accentColor
-        : basic.single
-  const text =
-    colors.mode === 'advanced'
-      ? multi.textColor
-      : basic.selected === 'multi'
-        ? multi.textColor
-        : '#000000'
-  const bg =
-    colors.mode === 'advanced'
-      ? multi.backgroundColor
-      : basic.selected === 'multi'
-        ? multi.backgroundColor
-        : '#ffffff'
-  const secondary = basic.secondary || `color-mix(in srgb, ${text} 55%, #888888)`
-  return { accent, text, bg, secondary }
 }
 
 function dim(text: string) {
@@ -223,15 +162,35 @@ function DisplayList({
       >
         {items.map((it) => {
           const html = (it.infoHtml || '').trim()
+          const bullets = display.grid.splitCommasIntoBullets
+            ? infoText(it)
+                .split(',')
+                .map((part) => part.trim())
+                .filter(Boolean)
+            : []
           return (
             <div key={it.key} data-pb-item>
               <div style={{ fontWeight: 600 }}>{it.name}</div>
-              {html && infoText(it) && (
+              {bullets.length > 0 ? (
                 <div
                   className={`resume-prose ${listMarker === 'dash' ? 'resume-list-dash' : ''}`}
                   style={{ fontSize: '0.9em', color: secondary }}
-                  dangerouslySetInnerHTML={{ __html: html }}
-                />
+                >
+                  <ul>
+                    {bullets.map((part, i) => (
+                        <li key={i} dangerouslySetInnerHTML={{ __html: part }} />
+                    ))}
+                  </ul>
+                </div>
+              ) : (
+                html &&
+                infoText(it) && (
+                  <div
+                    className={`resume-prose ${listMarker === 'dash' ? 'resume-list-dash' : ''}`}
+                    style={{ fontSize: '0.9em', color: secondary }}
+                    dangerouslySetInnerHTML={{ __html: html }}
+                  />
+                )
               )}
             </div>
           )
@@ -330,29 +289,7 @@ function linked(
   textColor: string
 ) {
   if (!link) return label
-  const links = customization.links
-  const style: React.CSSProperties = {
-    color: links.useAccent ? accent : 'inherit',
-    textDecoration: links.underline ? 'underline' : 'none',
-  }
-  const showIcon = links.icon
-  const IconCmp = links.iconType === 'link' ? LinkIcon : ExternalLink
-  return (
-    <a href={link} target="_blank" rel="noreferrer" style={style}>
-      {label}
-      {showIcon && (
-        <IconCmp
-          style={{
-            display: 'inline',
-            width: '0.85em',
-            height: '0.85em',
-            verticalAlign: 'baseline',
-            marginLeft: '2px',
-          }}
-        />
-      )}
-    </a>
-  )
+  return <DocumentLink label={label} href={link} links={customization.links} accent={accent} />
 }
 
 function hasHtml(s: string | undefined) {
@@ -373,8 +310,8 @@ export function ResumeRenderer({
   fit?: boolean
 }) {
   const personalDetails = { ...EMPTY_PERSONAL_DETAILS, ...rawPersonalDetails }
-  const customization = { ...DEFAULT_CUSTOMIZATION, ...rawCustomization } as Customization
-  const colors = colorStyle(customization)
+  const customization = normalizeCustomization(rawCustomization)
+  const colors = customizationColors(customization)
   const { header, layout, heading, spacing } = customization
   const fontFamily = fontCss(customization.font.fontFamily)
   const fs = Number(spacing.fontSize) * 0.5
@@ -455,7 +392,12 @@ export function ResumeRenderer({
     }
     return (
       <div
-        style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '8px' }}
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'baseline',
+          gap: '8px',
+        }}
       >
         {title}
         {metaEl}
@@ -490,7 +432,7 @@ export function ResumeRenderer({
               (() => {
                 const Icon = SECTION_ICONS[section.sectionType]
                 if (!Icon) return null
-                const c = customization.applyAccentColor.headings !== false ? colors.accent : colors.text
+                const c = customization.applyAccentColor.icons ? colors.accent : colors.text
                 return (
                   <span
                     style={{
@@ -500,7 +442,12 @@ export function ResumeRenderer({
                       marginRight: '6px',
                       verticalAlign: '-0.16em',
                       ...(heading.icons === 'filled'
-                        ? { background: c, color: '#ffffff', borderRadius: '4px', padding: '0.14em' }
+                        ? {
+                            background: c,
+                            color: '#ffffff',
+                            borderRadius: '4px',
+                            padding: '0.14em',
+                          }
                         : { color: c }),
                     }}
                   >
@@ -574,7 +521,6 @@ export function ResumeRenderer({
                 </span>
               )
             }
-            const dateColor = customization.applyAccentColor.dates ? colors.accent : colors.text
             return grouped.map((g) => (
               <div
                 key={g.id}
@@ -608,23 +554,13 @@ export function ResumeRenderer({
                       borderLeft: `1px solid ${dim(colors.text)}`,
                     }}
                   >
-                    <div
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'baseline',
-                        gap: '8px',
-                      }}
-                    >
-                      <span style={{ fontWeight: 500 }}>{r.jobTitle}</span>
-                      <span style={{ fontSize: '0.85em', color: dateColor, whiteSpace: 'nowrap' }}>
-                        {formatDateRange(
-                          r.startDate,
-                          r.endDate,
-                          customization.regional.dateDisplay
-                        )}
-                      </span>
-                    </div>
+                    {entryHead(
+                      <span style={{ fontWeight: 500 }}>{r.jobTitle}</span>,
+                      entryMeta(
+                        formatDateRange(r.startDate, r.endDate, customization.regional.dateDisplay),
+                        r.location || ''
+                      )
+                    )}
                     {hasHtml(r.description) && (
                       <div
                         className={`resume-prose ${listMarker === 'dash' ? 'resume-list-dash' : ''}`}
@@ -791,8 +727,51 @@ export function ResumeRenderer({
               </div>
             )
           })}
-        {(section.sectionType === 'certificate' ||
-          section.sectionType === 'award' ||
+        {section.sectionType === 'certificate' && (
+          <DisplayList
+            display={customization.certificate}
+            accent={colors.accent}
+            text={colors.text}
+            secondary={colors.secondary}
+            lh={lh}
+            listMarker={listMarker}
+            items={entries.flatMap((e) =>
+              e.data.type !== 'certificate'
+                ? []
+                : [
+                    {
+                      key: e.id,
+                      name: (
+                        <span>
+                          {linked(
+                            e.data.title,
+                            e.data.link,
+                            customization,
+                            colors.accent,
+                            colors.text
+                          )}
+                          {e.data.date && (
+                            <span
+                              style={{
+                                marginLeft: '8px',
+                                fontSize: '0.85em',
+                                color: customization.applyAccentColor.dates
+                                  ? colors.accent
+                                  : colors.text,
+                              }}
+                            >
+                              {e.data.date}
+                            </span>
+                          )}
+                        </span>
+                      ),
+                      infoHtml: esc([e.data.issuer, e.data.location].filter(Boolean).join(' - ')),
+                    },
+                  ]
+            )}
+          />
+        )}
+        {(section.sectionType === 'award' ||
           section.sectionType === 'publication' ||
           section.sectionType === 'organisation' ||
           section.sectionType === 'course') &&
@@ -904,7 +883,7 @@ export function ResumeRenderer({
       ? 'left'
       : 'right'
     : photoPosition.position
-  const centered = header.alignText === 'center' || photoTop
+  const centered = header.alignText === 'center'
   const sameLineCentered = centered && header.jobTitlePosition === 'sameLine'
   const detailsBlock = detailChips.length > 0 && (
     <div
@@ -929,13 +908,11 @@ export function ResumeRenderer({
               display: 'inline-flex',
               marginRight: '4px',
               verticalAlign: 'middle',
-              ...iconWrapCls(
-                header.iconStyle,
+              ...headerIconStyle(
+                header,
                 colors.accent,
                 colors.text,
-                customization.applyAccentColor.icons,
-                header.iconFrame,
-                header.iconFrameStyle
+                customization.applyAccentColor.icons
               ),
             }}
           >
@@ -953,18 +930,7 @@ export function ResumeRenderer({
           </span>
         )
         const link = detailLinks[chip.key] || ''
-        const content = link ? (
-          <a
-            href={link}
-            target="_blank"
-            rel="noreferrer"
-            style={{ color: colors.text, textDecoration: 'none' }}
-          >
-            {chip.text}
-          </a>
-        ) : (
-          <>{chip.text}</>
-        )
+        const content = linked(chip.text, link, customization, colors.accent, colors.text)
         return (
           <span key={i}>
             {separator}
@@ -985,7 +951,7 @@ export function ResumeRenderer({
         justifyContent: 'space-between',
         gap: '16px',
         marginBottom:
-          header.position === 'top' ? `${customization.spacing.headerDetailsGap ?? 16}px` : '0',
+          isTwoCol && hasPhoto ? '0' : `${customization.spacing.headerDetailsGap ?? 16}px`,
       }}
     >
       {(photoSide === 'left' || photoTop) && photoEl}
@@ -1002,7 +968,7 @@ export function ResumeRenderer({
             flexDirection: header.jobTitlePosition === 'sameLine' ? 'row' : 'column',
             alignItems: centered ? 'center' : 'baseline',
             justifyContent: sameLineCentered ? 'center' : undefined,
-            columnGap: `${customization.spacing.headerTitleGap ?? 12}px`,
+            gap: `${customization.spacing.headerTitleGap ?? 12}px`,
           }}
         >
           <h1
@@ -1063,6 +1029,9 @@ export function ResumeRenderer({
   const linePx = borderCfg.width?.line === 's' ? 1 : borderCfg.width?.line === 'l' ? 3 : 2
   const frameLine =
     borderCfg.selectedStyle === 'line' ? `${linePx}px solid ${colors.accent}` : undefined
+  const filledPadding =
+    borderCfg.width.filled === 's' ? 6 : borderCfg.width.filled === 'l' ? 18 : 12
+  const pagePadding = `${14 + Number(spacing.marginVertical) * 3}px ${16 + Number(spacing.marginHorizontal) * 3}px`
   const frameFill =
     borderCfg.selectedStyle === 'filled'
       ? `color-mix(in srgb, ${colors.accent} 12%, ${colors.bg})`
@@ -1081,9 +1050,7 @@ export function ResumeRenderer({
         {detailsBlock && (
           <div
             style={{
-              marginTop: hasPhoto
-                ? `${customization.spacing.headerDetailsGap ?? 16}px`
-                : undefined,
+              marginTop: hasPhoto ? `${customization.spacing.headerDetailsGap ?? 16}px` : undefined,
             }}
           >
             {detailsBlock}
@@ -1118,17 +1085,17 @@ export function ResumeRenderer({
         fontSize: `${10 + fs}px`,
         lineHeight: lh,
         color: colors.text,
-        padding: `${14 + Number(spacing.marginVertical) * 3}px ${16 + Number(spacing.marginHorizontal) * 3}px`,
+        padding: borderCfg.selectedStyle === 'filled' ? `${filledPadding}px` : pagePadding,
         width: `${page.width}px`,
         border: frameLine,
-        background: frameFill,
+        background: frameFill || colors.bg,
       }}
     >
       {borderCfg.selectedStyle === 'filled' ? (
         <div
           style={{
             background: colors.bg,
-            padding: '12px',
+            padding: pagePadding,
             border: `1px solid color-mix(in srgb, ${colors.accent} 30%, transparent)`,
           }}
         >

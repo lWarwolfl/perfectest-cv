@@ -7,6 +7,7 @@ import { and, asc, count, desc, eq, ilike, inArray } from 'drizzle-orm'
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { SECTION_LABELS, SECTION_ICONS, defaultEntryData } from '@/features/resume/defaults'
+import { normalizeCustomization } from '@/features/resume/customization'
 import type {
   TSection,
   TEntry,
@@ -215,7 +216,10 @@ export async function saveResumeCustomizationAction(
   customization: Customization
 ) {
   await requireOwnedResume(resumeId)
-  await db.update(Resume).set({ customization }).where(eq(Resume.id, resumeId))
+  await db
+    .update(Resume)
+    .set({ customization: normalizeCustomization(customization) })
+    .where(eq(Resume.id, resumeId))
 }
 
 export async function saveSectionMetaAction(

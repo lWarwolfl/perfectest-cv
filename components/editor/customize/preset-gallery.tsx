@@ -4,13 +4,16 @@ import { RotateCcw, Sparkles } from 'lucide-react'
 import { CustomizeCard } from './customize-tab-layout'
 import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
-import { ACCENT_PALETTES, STYLE_PRESETS, accentColors } from '@/features/resume/presets'
+import { ACCENT_PALETTES, STYLE_PRESETS } from '@/features/resume/presets'
+import { withAccent } from '@/features/resume/customization'
 import type { Customization } from '@/features/resume/types'
 
 export default function PresetGallery({
+  customization,
   onApply,
   onReset,
 }: {
+  customization: Customization
   onApply: (patch: Partial<Customization>) => void
   onReset: () => void
 }) {
@@ -29,7 +32,7 @@ export default function PresetGallery({
             title={preset.hint}
             className="border-border hover:border-primary/50 hover:bg-muted/40 group flex flex-col gap-2 rounded-xl border p-2 text-left transition-colors"
           >
-            <span className="bg-white flex h-20 flex-col gap-1.5 rounded-lg border p-2.5 shadow-xs">
+            <span className="flex h-20 flex-col gap-1.5 rounded-lg border bg-white p-2.5 shadow-xs">
               <span className="flex items-center gap-1.5">
                 <span className="size-2.5 rounded-[3px]" style={{ background: preset.swatch }} />
                 <span className="h-1.5 w-10 rounded-full" style={{ background: preset.swatch }} />
@@ -60,7 +63,7 @@ export default function PresetGallery({
               type="button"
               title={palette.name}
               aria-label={`Accent ${palette.name}`}
-              onClick={() => onApply({ colors: accentColors(palette.accent) })}
+              onClick={() => onApply({ colors: withAccent(customization.colors, palette.accent) })}
               className="ring-foreground/15 hover:ring-foreground/40 size-7 rounded-full ring-1 transition-shadow hover:ring-2"
               style={{ background: palette.accent }}
             />

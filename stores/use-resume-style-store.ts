@@ -4,6 +4,7 @@ import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
 import { DEFAULT_CUSTOMIZATION } from '@/features/resume/defaults'
 import type { Customization, SectionDisplay } from '@/features/resume/types'
+import { normalizeCustomization } from '@/features/resume/customization'
 
 export type StyleSection = 'skill' | 'language' | 'interest' | 'certificate'
 
@@ -45,7 +46,8 @@ export const useResumeStyleStore = create<ResumeStyleState>()(
       customization: DEFAULT_CUSTOMIZATION,
       revision: 0,
       resumeId: null,
-      hydrate: (resumeId, customization) => set({ resumeId, customization }),
+      hydrate: (resumeId, customization) =>
+        set({ resumeId, customization: normalizeCustomization(customization) }),
       clear: () => set({ resumeId: null }),
       reset: () =>
         set((s) => ({

@@ -6,7 +6,8 @@ import { ResumeSection, ResumeEntry } from '@/drizzle/schema'
 import { getPublicResumeAction } from '@/server/resume/resume.actions'
 import { ShareFooter } from '@/components/common/share-footer'
 import { ResumeRenderer } from '@/features/resume/components/resume-renderer'
-import { DEFAULT_CUSTOMIZATION, EMPTY_PERSONAL_DETAILS } from '@/features/resume/defaults'
+import { EMPTY_PERSONAL_DETAILS } from '@/features/resume/defaults'
+import { normalizeCustomization } from '@/features/resume/customization'
 import { pageDims } from '@/lib/page'
 import type { TEntry, TSection } from '@/features/resume/types'
 
@@ -51,7 +52,7 @@ export default async function SharedResumePage({ params }: SharePageProps) {
   }
   const doc: TSection[] = sections.map((s) => ({ ...s, entries: entriesBySection.get(s.id) || [] }))
 
-  const c = { ...DEFAULT_CUSTOMIZATION, ...(resume.customization || {}) }
+  const c = normalizeCustomization(resume.customization)
   const { widthMm } = pageDims(c.regional?.pageFormat)
 
   return (

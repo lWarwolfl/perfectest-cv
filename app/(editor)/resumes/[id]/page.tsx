@@ -21,6 +21,7 @@ import {
 } from '@/features/resume/hooks/resume.hooks'
 import { ResumeRenderer } from '@/features/resume/components/resume-renderer'
 import { EMPTY_PERSONAL_DETAILS, DEFAULT_CUSTOMIZATION } from '@/features/resume/defaults'
+import { normalizeCustomization, sameCustomization } from '@/features/resume/customization'
 import type {
   PersonalDetails,
   Customization,
@@ -52,30 +53,6 @@ function printWithFileName(name: string) {
   document.title = name
   window.print()
   document.title = prev
-}
-
-function mergeCustomization(
-  base: Customization,
-  saved: Customization | null | undefined
-): Customization {
-  const out = { ...base } as unknown as Record<string, unknown>
-  for (const key of Object.keys(base) as (keyof Customization)[]) {
-    const value = saved?.[key] as unknown
-    const b = base[key] as unknown
-    if (
-      b &&
-      typeof b === 'object' &&
-      !Array.isArray(b) &&
-      value &&
-      typeof value === 'object' &&
-      !Array.isArray(value)
-    ) {
-      out[key] = { ...(b as Record<string, unknown>), ...(value as Record<string, unknown>) }
-    } else if (value !== undefined && value !== null) {
-      out[key] = value
-    }
-  }
-  return out as unknown as Customization
 }
 
 export default function ResumeEditorPage() {
@@ -132,14 +109,13 @@ export default function ResumeEditorPage() {
       const next = [...(doc.sections || [])].sort((a, b) => a.order - b.order)
       setSections(next)
       setPersonal({ ...EMPTY_PERSONAL_DETAILS, ...doc.resume.personalDetails })
-      const merged = mergeCustomization(DEFAULT_CUSTOMIZATION, doc.resume.customization)
+      const merged = normalizeCustomization(doc.resume.customization)
       const draft = useResumeStyleStore.getState()
-      const hasDraft =
-        draft.resumeId === id &&
-        JSON.stringify(draft.customization) !== JSON.stringify(merged)
-      const initial = hasDraft ? draft.customization : merged
+      const recovered = normalizeCustomization(draft.customization)
+      const hasDraft = draft.resumeId === id && !sameCustomization(recovered, merged)
+      const initial = hasDraft ? recovered : merged
       setCustom(initial)
-      if (hasDraft) {
+      if (hasDraft || !sameCustomization(initial, doc.resume.customization)) {
         customDirty.current = true
         dirty.current = true
       }
