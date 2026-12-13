@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { getPublicLetterAction } from '@/server/letter/letter.actions'
-import { LetterRenderer } from '@/components/cover-letter/letter-renderer'
+import { LetterRenderer } from '@/features/letter/components/letter-renderer'
 import { normalizeLetterDesign } from '@/features/letter/types'
 import { pageDims } from '@/lib/page'
 import { ShareFooter } from '@/components/common/share-footer'
