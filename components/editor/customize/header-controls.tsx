@@ -394,10 +394,10 @@ export default function HeaderControls({
             <button
               key={s}
               type="button"
-              onClick={() => onHeaderPatch({ iconStyle: s })}
+              onClick={() => onHeaderPatch({ iconStyle: s, iconFrame: 'none' })}
               className={cn(
                 'flex h-11 flex-1 items-center justify-center rounded-xl border transition-colors',
-                header.iconStyle === s
+                header.iconStyle === s && (!header.iconFrame || header.iconFrame === 'none')
                   ? 'border-primary bg-primary/10'
                   : 'border-border bg-card hover:bg-muted'
               )}
