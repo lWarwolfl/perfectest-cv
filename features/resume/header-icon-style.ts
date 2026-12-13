@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react'
 import type { Customization } from './types'
 
 export function headerIconStyle(
-  header: Customization['header'],
+  header: Pick<Customization['header'], 'iconStyle' | 'iconFrame' | 'iconFrameStyle'>,
   accent: string,
   text: string,
   useAccent: boolean
@@ -25,10 +25,6 @@ export function headerIconStyle(
         borderRadius: '6px',
         padding: '3px',
       }
-    case 'neutral-gray':
-      return { color: '#9ca3af' }
-    case 'primary-accent':
-      return { color: accent }
     default:
       return { color: c }
   }

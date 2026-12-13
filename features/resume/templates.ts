@@ -614,7 +614,7 @@ export const RESUME_TEMPLATES: TemplatePreset[] = [
           multi: { textColor: '#ffffff', accentColor: '#0f766e', backgroundColor: '#0f766e' },
         },
       },
-      header: { detailsDisplayLeftRight: 'icon', iconStyle: 'primary-accent' },
+      header: { detailsDisplayLeftRight: 'icon', iconStyle: 'outline' },
       heading: { style: 'simple', icons: 'outline', capitalization: 'uppercase' },
     }),
     personalDetails: TEMPLATE_PERSONAL_DETAILS_WITH_PHOTO,

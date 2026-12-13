@@ -178,7 +178,7 @@ function DisplayList({
                 >
                   <ul>
                     {bullets.map((part, i) => (
-                        <li key={i} dangerouslySetInnerHTML={{ __html: part }} />
+                      <li key={i} dangerouslySetInnerHTML={{ __html: part }} />
                     ))}
                   </ul>
                 </div>
@@ -930,7 +930,17 @@ export function ResumeRenderer({
           </span>
         )
         const link = detailLinks[chip.key] || ''
-        const content = linked(chip.text, link, customization, colors.accent, colors.text)
+        const content = link ? (
+          <DocumentLink
+            label={chip.text}
+            href={link}
+            links={customization.links}
+            accent={colors.accent}
+            showIcon={false}
+          />
+        ) : (
+          chip.text
+        )
         return (
           <span key={i}>
             {separator}

@@ -124,6 +124,10 @@ test('saved nondefault icon choices beat old template frames while untouched tem
     const saved = { header: { iconStyle: style, iconFrame: 'rounded', iconFrameStyle: 'outline' } }
     const c = normalizeCustomization(saved)
     assert.equal(c.header.iconFrame, 'none')
+    assert.equal(
+      c.header.iconStyle,
+      ['neutral-gray', 'primary-accent'].includes(style) ? 'outline' : style
+    )
     assert.equal(headerIconStyle(saved.header, '#123456', '#000000', false).border, undefined)
     assert.equal(saved.header.iconFrame, 'rounded')
   }
@@ -137,8 +141,73 @@ test('saved nondefault icon choices beat old template frames while untouched tem
   )
   assert.equal(
     headerIconStyle({ iconStyle: 'primary-accent' }, '#123456', '#000000', false).color,
-    '#123456'
+    '#000000'
   )
+})
+
+test('every icon variant and older color variants follow the icon accent toggle', () => {
+  for (const style of [
+    'outline',
+    'filled-circle',
+    'soft-badge',
+    'neutral-gray',
+    'primary-accent',
+  ]) {
+    const c = normalizeCustomization({ header: { iconStyle: style } })
+    assert.equal(
+      JSON.stringify(headerIconStyle(c.header, '#123456', '#000000', false)).includes('#123456'),
+      false
+    )
+    assert.equal(
+      JSON.stringify(headerIconStyle(c.header, '#123456', '#000000', true)).includes('#123456'),
+      true
+    )
+  }
+})
+
+test('header links never show link icons while entry links keep their icon setting', () => {
+  for (const iconType of ['external', 'link']) {
+    const c = normalizeCustomization({ links: { icon: true, iconType } })
+    const headerUrl = 'https://header.example.com'
+    const entryUrl = 'https://entry.example.com'
+    const html = resume(
+      c,
+      [
+        {
+          id: 'cert',
+          order: 0,
+          sectionType: 'certificate',
+          displayName: 'Certificates',
+          entries: [
+            {
+              id: 'c1',
+              data: {
+                type: 'certificate',
+                title: 'Certified',
+                link: entryUrl,
+                issuer: 'School',
+                location: '',
+                date: '',
+              },
+            },
+          ],
+        },
+      ],
+      { website: 'Portfolio', websiteLink: headerUrl }
+    )
+    const headerAnchor = html.match(/<a href="https:\/\/header.example.com"[^>]*>(.*?)<\/a>/)[1]
+    const entryAnchor = html.match(/<a href="https:\/\/entry.example.com"[^>]*>(.*?)<\/a>/)[1]
+    assert.doesNotMatch(headerAnchor, /<svg/)
+    assert.match(entryAnchor, /<svg/)
+    const letter = renderToStaticMarkup(
+      React.createElement(LetterRenderer, {
+        form: { senderName: 'Ada', senderWebsite: 'Portfolio', senderWebsiteLink: headerUrl },
+        design: { customization: c },
+      })
+    )
+    const letterAnchor = letter.match(/<a href="https:\/\/header.example.com"[^>]*>(.*?)<\/a>/)[1]
+    assert.doesNotMatch(letterAnchor, /<svg/)
+  }
 })
 
 test('accent changes preserve template text, background, secondary colors and mode', () => {
@@ -180,7 +249,7 @@ test('background, stacked title gap, photo-independent alignment and header link
   assert.match(html, /flex:1;text-align:left;width:100%/)
   assert.match(html, /flex-direction:column;[^"\n]*gap:7px/)
   assert.match(html, /href="https:\/\/example.com"[^>]*text-decoration:underline/)
-  assert.match(html, /lucide-external-link/)
+  assert.doesNotMatch(html, /lucide-external-link/)
 })
 
 test('filled page thickness reads the saved filled width', () => {

@@ -184,7 +184,13 @@ export function LetterRenderer({
             {sep}
             {icon}
             {link ? (
-              <DocumentLink label={chip.text} href={link} links={c.links} accent={colors.accent} />
+              <DocumentLink
+                label={chip.text}
+                href={link}
+                links={c.links}
+                accent={colors.accent}
+                showIcon={false}
+              />
             ) : (
               chip.text
             )}

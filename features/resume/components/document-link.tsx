@@ -6,11 +6,13 @@ export function DocumentLink({
   href,
   links,
   accent,
+  showIcon = true,
 }: {
   label: string
   href: string
   links: Customization['links']
   accent: string
+  showIcon?: boolean
 }) {
   const Icon = links.iconType === 'link' ? LinkIcon : ExternalLink
   return (
@@ -24,7 +26,7 @@ export function DocumentLink({
       }}
     >
       {label}
-      {links.icon && (
+      {showIcon && links.icon && (
         <Icon
           style={{
             display: 'inline',

@@ -15,6 +15,7 @@ import { Label } from '@/components/ui/label'
 import { Checkbox } from '@/components/ui/checkbox'
 import { cn } from '@/lib/utils'
 import type { Customization } from '@/features/resume/types'
+import { headerIconStyle } from '@/features/resume/header-icon-style'
 
 interface HeaderControlsProps {
   customization: Customization
@@ -62,32 +63,25 @@ function OptionButton({
   )
 }
 
-const ICON_STYLES = [
-  'outline',
-  'filled-circle',
-  'soft-badge',
-  'neutral-gray',
-  'primary-accent',
-] as const
+const ICON_STYLES = ['outline', 'filled-circle', 'soft-badge'] as const
 
-function iconFrameCls(style: Customization['header']['iconStyle']) {
-  switch (style) {
-    case 'filled-circle':
-      return 'rounded-full bg-primary text-primary-foreground p-1'
-    case 'soft-badge':
-      return 'rounded-md bg-primary/15 text-primary p-1'
-    case 'neutral-gray':
-      return 'text-muted-foreground'
-    case 'primary-accent':
-      return 'text-primary'
-    default:
-      return 'text-foreground'
-  }
-}
-
-function IconSwatch({ style }: { style: Customization['header']['iconStyle'] }) {
+function IconSwatch({
+  style,
+  useAccent,
+}: {
+  style: Customization['header']['iconStyle']
+  useAccent: boolean
+}) {
   return (
-    <span className={cn('inline-flex items-center justify-center', iconFrameCls(style))}>
+    <span
+      className="inline-flex items-center justify-center"
+      style={headerIconStyle(
+        { iconStyle: style, iconFrame: 'none', iconFrameStyle: 'filled' },
+        'var(--primary)',
+        'var(--foreground)',
+        useAccent
+      )}
+    >
       <Mail className="size-3.5" />
     </span>
   )
@@ -107,7 +101,7 @@ export function LinkStylingSettings({ customization, onLinksPatch }: LinkStyling
     <CustomizeCard
       title="Links"
       icon={Link2}
-      description="Underline, color and icons for all links, including header contact details."
+      description="Underline and color for links. Link icons appear beside document entries only."
     >
       <div className="flex flex-wrap items-center gap-4">
         <div className="flex items-center gap-2">
@@ -402,7 +396,7 @@ export default function HeaderControls({
                   : 'border-border bg-card hover:bg-muted'
               )}
             >
-              <IconSwatch style={s} />
+              <IconSwatch style={s} useAccent={customization.applyAccentColor.icons} />
             </button>
           ))}
         </div>

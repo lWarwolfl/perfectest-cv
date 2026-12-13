@@ -21,6 +21,10 @@ function mergeDefaults(base: unknown, saved: unknown): unknown {
 export function normalizeCustomization(saved?: Partial<Customization> | null): Customization {
   const result = mergeDefaults(DEFAULT_CUSTOMIZATION, saved) as Customization
   if (result.header.iconStyle !== 'outline') result.header.iconFrame = 'none'
+  const savedIconStyle: string = result.header.iconStyle
+  if (savedIconStyle === 'primary-accent' || savedIconStyle === 'neutral-gray') {
+    result.header.iconStyle = 'outline'
+  }
   return result
 }
 

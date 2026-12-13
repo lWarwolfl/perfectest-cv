@@ -219,7 +219,7 @@ export interface HeaderCustomization {
   detailsDisplayCenter: 'icon' | 'text' | 'none'
   detailsDisplayLeftRight: 'icon' | 'text' | 'none'
   detailsSeparator: 'icon' | 'bullet' | 'bar'
-  iconStyle: 'outline' | 'filled-circle' | 'soft-badge' | 'neutral-gray' | 'primary-accent'
+  iconStyle: 'outline' | 'filled-circle' | 'soft-badge'
   iconFrame: 'none' | 'circle' | 'square' | 'rounded'
   iconFrameStyle: 'filled' | 'outline'
   accentuateName: boolean
