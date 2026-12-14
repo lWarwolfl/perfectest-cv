@@ -425,6 +425,8 @@ export function ResumeRenderer({
                 colors.text,
                 customization.applyAccentColor.headings !== false
               ),
+              display: 'flex',
+              alignItems: 'center',
               marginBottom: `${Number(spacing.headingGap ?? 3) * 2}px`,
             }}
           >
@@ -440,7 +442,7 @@ export function ResumeRenderer({
                       alignItems: 'center',
                       justifyContent: 'center',
                       marginRight: '6px',
-                      verticalAlign: '-0.16em',
+                      lineHeight: 0,
                       ...(heading.icons === 'filled'
                         ? {
                             background: c,
@@ -906,8 +908,10 @@ export function ResumeRenderer({
           <span
             style={{
               display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
               marginRight: '4px',
-              verticalAlign: 'middle',
+              lineHeight: 0,
               ...headerIconStyle(
                 header,
                 colors.accent,
@@ -942,7 +946,7 @@ export function ResumeRenderer({
           chip.text
         )
         return (
-          <span key={i}>
+          <span key={i} style={{ display: 'inline-flex', alignItems: 'center' }}>
             {separator}
             {icon}
             {content}

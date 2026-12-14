@@ -29,10 +29,10 @@ export function DocumentLink({
       {showIcon && links.icon && (
         <Icon
           style={{
-            display: 'inline',
+            display: 'inline-flex',
             width: '0.85em',
             height: '0.85em',
-            verticalAlign: 'baseline',
+            verticalAlign: '-0.16em',
             marginLeft: '2px',
           }}
         />

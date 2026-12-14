@@ -160,8 +160,10 @@ export function LetterRenderer({
           <span
             style={{
               display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
               marginRight: '4px',
-              verticalAlign: 'middle',
+              lineHeight: 0,
               ...headerIconStyle(header, colors.accent, colors.text, c.applyAccentColor.icons),
             }}
           >
@@ -180,7 +182,7 @@ export function LetterRenderer({
         )
         const link = detailHref(chip.key, form)
         return (
-          <span key={chip.key}>
+          <span key={chip.key} style={{ display: 'inline-flex', alignItems: 'center' }}>
             {sep}
             {icon}
             {link ? (
