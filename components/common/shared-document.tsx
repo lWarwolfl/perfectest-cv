@@ -14,7 +14,7 @@ export function SharedDocument({
   children: React.ReactNode
 }) {
   return (
-    <div className="share-bg min-h-screen px-4 py-6 sm:px-8 sm:py-10">
+    <div className="grid-lines bg-background min-h-screen px-4 py-6 sm:px-8 sm:py-10">
       <div className="mx-auto w-full" style={{ maxWidth: width }}>
         <header className="mb-6 flex items-end justify-between gap-4 print:hidden">
           <div className="min-w-0">

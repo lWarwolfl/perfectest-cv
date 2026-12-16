@@ -209,6 +209,7 @@ export function Paginated({
   width,
   height,
   fit = false,
+  zoom,
   backgroundColor = '#ffffff',
   frameStyle,
   children,
@@ -216,6 +217,7 @@ export function Paginated({
   width: number
   height: number
   fit?: boolean
+  zoom?: number
   backgroundColor?: string
   frameStyle?: CSSProperties
   children: React.ReactNode
@@ -223,7 +225,9 @@ export function Paginated({
   const wrapRef = useRef<HTMLDivElement>(null)
   const outerRef = useRef<HTMLDivElement>(null)
   const [cuts, setCuts] = useState<number[][]>([[0]])
-  const [scale, setScale] = useState(fit ? 0 : 1)
+  const [fitScale, setFitScale] = useState(fit ? 0 : 1)
+  const scaled = fit || zoom !== undefined
+  const scale = fit ? fitScale : (zoom ?? 1)
 
   const measure = useCallback(() => {
     const wrap = wrapRef.current
@@ -262,15 +266,15 @@ export function Paginated({
   // once the scale is live (ResizeObserver on the untransformed wrapper sees
   // nothing change, so this needs its own trigger)
   useEffect(() => {
-    if (!fit) return
+    if (!scaled) return
     measure()
-  }, [fit, measure, scale])
+  }, [scaled, measure, scale])
 
   useEffect(() => {
     if (!fit) return
     const el = outerRef.current
     if (!el) return
-    const update = () => setScale(Math.min(1, el.clientWidth / width))
+    const update = () => setFitScale(Math.min(1, el.clientWidth / width))
     update()
     const ro = new ResizeObserver(update)
     ro.observe(el)
@@ -355,17 +359,27 @@ export function Paginated({
   return (
     <div
       ref={outerRef}
-      className={fit ? 'pb-viewport w-full' : undefined}
-      style={fit ? { height: totalH, opacity: fit && !scale ? 0 : undefined } : undefined}
+      className={scaled ? 'pb-viewport w-full' : undefined}
+      style={
+        scaled
+          ? {
+              minWidth: fit ? undefined : width * scale,
+              height: totalH,
+              opacity: !scale ? 0 : undefined,
+            }
+          : undefined
+      }
     >
       <div
         className="pb-scaled-page-wrap"
-        style={fit ? { width: width * scale, height: totalH, margin: '0 auto' } : undefined}
+        style={scaled ? { width: width * scale, height: totalH, margin: '0 auto' } : undefined}
       >
         <div
           className="print-pages flex flex-col items-center gap-6 print:gap-0"
           style={
-            fit ? { width, transform: `scale(${scale})`, transformOrigin: 'top left' } : undefined
+            scaled
+              ? { width, transform: `scale(${scale})`, transformOrigin: 'top left' }
+              : undefined
           }
         >
           <style>{`@page { size: ${width}px ${height}px; margin: 0 }`}</style>

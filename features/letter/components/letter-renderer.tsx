@@ -65,11 +65,13 @@ export function LetterRenderer({
   design: rawDesign,
   showPlaceholder = false,
   fit = false,
+  zoom,
 }: {
   form: LetterContentPatch
   design: LetterDesign | null | undefined
   showPlaceholder?: boolean
   fit?: boolean
+  zoom?: number
 }) {
   const design = normalizeLetterDesign(rawDesign)
   const c = design.customization
@@ -335,6 +337,7 @@ export function LetterRenderer({
       width={page.width}
       height={page.height}
       fit={fit}
+      zoom={zoom}
       backgroundColor={colors.bg}
       frameStyle={frame.style}
     >

@@ -422,9 +422,9 @@ export default function ResumeEditorPage() {
         }
         preview={
           <DocumentPreview title={titleDraft} pageFormat={custom.regional?.pageFormat}>
-            {(fit) => (
+            {(zoom) => (
               <ResumeRenderer
-                fit={fit}
+                zoom={zoom}
                 personalDetails={personal}
                 sections={sections}
                 customization={custom}

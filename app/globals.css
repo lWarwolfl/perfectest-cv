@@ -229,15 +229,6 @@
   --input: oklch(0.898 0.007 264);
 }
 
-.share-bg {
-  background-color: var(--background);
-  background-image: radial-gradient(
-    ellipse at top,
-    color-mix(in oklab, var(--primary) 8%, transparent),
-    transparent 65%
-  );
-}
-
 /* Rich-text HTML (entry descriptions, list subinfo, letter body) lands in
    dangerouslySetInnerHTML where Tailwind preflight has zeroed <p> margins and
    <ul> list styling — restore typographic defaults, scoped so it never leaks
@@ -287,6 +278,7 @@ div.resume-prose {
   .pb-viewport,
   .pb-scaled-page-wrap {
     width: auto !important;
+    min-width: 0 !important;
     height: auto !important;
     opacity: 1 !important;
   }
@@ -295,6 +287,9 @@ div.resume-prose {
   }
   .editor-preview-canvas {
     overflow: visible !important;
+  }
+  .grid-lines {
+    background-image: none !important;
   }
   /* Paginated page boxes print as-is: @page is sized inline to the box
      (Paginated injects it), each box fills one sheet exactly. */

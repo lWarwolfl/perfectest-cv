@@ -324,7 +324,7 @@ export default function LetterEditorPage() {
             title={titleDraft}
             pageFormat={design.customization.regional?.pageFormat}
           >
-            {(fit) => <LetterRenderer fit={fit} form={form} design={design} />}
+            {(zoom) => <LetterRenderer zoom={zoom} form={form} design={design} />}
           </DocumentPreview>
         }
       />

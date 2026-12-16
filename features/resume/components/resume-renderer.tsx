@@ -303,12 +303,14 @@ export function ResumeRenderer({
   customization: rawCustomization,
   showPlaceholder = false,
   fit = false,
+  zoom,
 }: {
   personalDetails: PersonalDetails
   sections: TSection[]
   customization: Customization
   showPlaceholder?: boolean
   fit?: boolean
+  zoom?: number
 }) {
   const personalDetails = { ...EMPTY_PERSONAL_DETAILS, ...rawPersonalDetails }
   const customization = normalizeCustomization(rawCustomization)
@@ -1105,6 +1107,7 @@ export function ResumeRenderer({
       width={page.width}
       height={page.height}
       fit={fit}
+      zoom={zoom}
       backgroundColor={colors.bg}
       frameStyle={frame.style}
     >
