@@ -22,6 +22,8 @@ import {
 import { Input } from '@/components/ui/input'
 import TypographySettings from '@/components/editor/customize/typography-settings'
 import ColorThemeSettings from '@/components/editor/customize/color-theme-settings'
+import PageFrameSettings from '@/components/editor/customize/page-frame-settings'
+import { customizationColors } from '@/features/resume/customization'
 import HeaderControls, { LinkStylingSettings } from '@/components/editor/customize/header-controls'
 import PageSpacingSettings from '@/components/editor/customize/page-spacing-settings'
 import CustomizeTabLayout, {
@@ -239,6 +241,11 @@ export default function LetterDesignSidebar({
           <LinkStylingSettings
             customization={c}
             onLinksPatch={(patch) => patchCustomization({ links: { ...c.links, ...patch } })}
+          />
+          <PageFrameSettings
+            customization={c}
+            accent={customizationColors(c).accent}
+            onPatch={(patch) => patchCustomization({ border: { ...c.border, ...patch } })}
           />
         </DesignSection>
         <DesignSection id="export" label="Export">

@@ -43,7 +43,7 @@ export function LetterBlocks({
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
-      <div className="space-y-4 p-3">
+      <div className="space-y-5 p-4">
         <div className="space-y-2 px-1">
           <div className="flex items-baseline justify-between gap-2">
             <p className="text-sm font-semibold">Letter blocks</p>

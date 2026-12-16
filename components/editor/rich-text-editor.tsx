@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { EditorContent, useEditor } from '@tiptap/react'
+import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import TextAlign from '@tiptap/extension-text-align'
 import { toast } from 'sonner'
@@ -39,7 +39,8 @@ interface RichTextEditorProps {
   compact?: boolean
 }
 
-const ACTIVE_CLASSES = 'bg-primary text-primary-foreground'
+const TOOLBAR_FOCUS =
+  'focus-visible:bg-primary focus-visible:text-primary-foreground focus-visible:hover:bg-primary/90 dark:focus-visible:hover:bg-primary/90'
 
 const AI_LANGUAGES = [
   'English',
@@ -75,6 +76,7 @@ export default function RichTextEditor({
       StarterKit.configure({ link: { openOnClick: false } }),
       TextAlign.configure({ types: ['heading', 'paragraph'] }),
     ],
+    immediatelyRender: false,
     content: value,
     editable: true,
     onUpdate: ({ editor }) => {
@@ -82,14 +84,24 @@ export default function RichTextEditor({
     },
   })
 
-  if (!editor) return null
+  const state = useEditorState({
+    editor,
+    selector: ({ editor }) => ({
+      bold: editor?.isActive('bold') ?? false,
+      italic: editor?.isActive('italic') ?? false,
+      underline: editor?.isActive('underline') ?? false,
+      bulletList: editor?.isActive('bulletList') ?? false,
+      link: editor?.isActive('link') ?? false,
+      alignment:
+        editor?.getAttributes('paragraph').textAlign ||
+        editor?.getAttributes('heading').textAlign ||
+        'left',
+    }),
+  })
 
-  const boldActive = editor.isActive('bold')
-  const italicActive = editor.isActive('italic')
-  const underlineActive = editor.isActive('underline')
-  const bulletListActive = editor.isActive('bulletList')
-  const linkActive = editor.isActive('link')
-  const alignActive = (align: string) => editor.isActive('textAlign', { align })
+  if (!editor || !state) return null
+
+  const linkActive = state.link
 
   const toggleBold = () => editor.chain().focus().toggleBold().run()
   const toggleItalic = () => editor.chain().focus().toggleItalic().run()
@@ -159,78 +171,118 @@ export default function RichTextEditor({
   }
 
   return (
-    <div className="border-input focus-within:border-ring focus-within:ring-ring/50 overflow-hidden rounded-lg border bg-transparent transition-colors focus-within:ring-3">
-      <div className="border-border/60 bg-muted/50 flex min-h-12 flex-wrap items-center gap-1 border-b px-3 py-1.5">
+    <div className="border-input bg-background focus-within:border-ring focus-within:ring-ring/20 overflow-hidden rounded-xl border shadow-xs transition-[border-color,box-shadow] focus-within:ring-3">
+      <div className="border-border/60 bg-muted/40 flex min-h-12 flex-wrap items-center gap-1 border-b p-2">
         <Button
-          variant="outline"
+          type="button"
+          variant={state.bold ? 'default' : 'ghost'}
           size="icon-sm"
+          aria-label="Bold"
+          title="Bold"
+          aria-pressed={state.bold}
           onClick={toggleBold}
-          className={boldActive ? ACTIVE_CLASSES : ''}
+          className={TOOLBAR_FOCUS}
         >
           <Bold className="size-4" />
         </Button>
         <Button
-          variant="outline"
+          type="button"
+          variant={state.italic ? 'default' : 'ghost'}
           size="icon-sm"
+          aria-label="Italic"
+          title="Italic"
+          aria-pressed={state.italic}
           onClick={toggleItalic}
-          className={italicActive ? ACTIVE_CLASSES : ''}
+          className={TOOLBAR_FOCUS}
         >
           <Italic className="size-4" />
         </Button>
         <Button
-          variant="outline"
+          type="button"
+          variant={state.underline ? 'default' : 'ghost'}
           size="icon-sm"
+          aria-label="Underline"
+          title="Underline"
+          aria-pressed={state.underline}
           onClick={toggleUnderline}
-          className={underlineActive ? ACTIVE_CLASSES : ''}
+          className={TOOLBAR_FOCUS}
         >
           <UnderlineIcon className="size-4" />
         </Button>
         <Button
-          variant="outline"
+          type="button"
+          variant={state.bulletList ? 'default' : 'ghost'}
           size="icon-sm"
+          aria-label="Bullet list"
+          title="Bullet list"
+          aria-pressed={state.bulletList}
           onClick={toggleBulletList}
-          className={bulletListActive ? ACTIVE_CLASSES : ''}
+          className={TOOLBAR_FOCUS}
         >
           <List className="size-4" />
         </Button>
         <Button
-          variant="outline"
+          type="button"
+          variant={state.link ? 'default' : 'ghost'}
           size="icon-sm"
+          aria-label="Link"
+          title="Link"
+          aria-pressed={state.link}
           onClick={toggleLink}
-          className={linkActive ? ACTIVE_CLASSES : ''}
+          className={TOOLBAR_FOCUS}
         >
           <LinkIcon className="size-4" />
         </Button>
-        <div className="flex items-center gap-1">
+        <div
+          role="group"
+          aria-label="Text alignment"
+          className="border-border ml-1 flex items-center gap-1 border-l pl-2"
+        >
           <Button
-            variant="outline"
+            type="button"
+            variant={state.alignment === 'left' ? 'default' : 'ghost'}
             size="icon-sm"
+            aria-label="Align left"
+            title="Align left"
+            aria-pressed={state.alignment === 'left'}
             onClick={() => setTextAlign('left')}
-            className={alignActive('left') ? ACTIVE_CLASSES : ''}
+            className={TOOLBAR_FOCUS}
           >
             <AlignLeft className="size-4" />
           </Button>
           <Button
-            variant="outline"
+            type="button"
+            variant={state.alignment === 'center' ? 'default' : 'ghost'}
             size="icon-sm"
+            aria-label="Align center"
+            title="Align center"
+            aria-pressed={state.alignment === 'center'}
             onClick={() => setTextAlign('center')}
-            className={alignActive('center') ? ACTIVE_CLASSES : ''}
+            className={TOOLBAR_FOCUS}
           >
             <AlignCenter className="size-4" />
           </Button>
           <Button
-            variant="outline"
+            type="button"
+            variant={state.alignment === 'right' ? 'default' : 'ghost'}
             size="icon-sm"
+            aria-label="Align right"
+            title="Align right"
+            aria-pressed={state.alignment === 'right'}
             onClick={() => setTextAlign('right')}
-            className={alignActive('right') ? ACTIVE_CLASSES : ''}
+            className={TOOLBAR_FOCUS}
           >
             <AlignRight className="size-4" />
           </Button>
           <Button
-            variant="outline"
+            type="button"
+            variant={state.alignment === 'justify' ? 'default' : 'ghost'}
             size="icon-sm"
+            aria-label="Align justify"
+            title="Align justify"
+            aria-pressed={state.alignment === 'justify'}
             onClick={() => setTextAlign('justify')}
-            className={alignActive('justify') ? ACTIVE_CLASSES : ''}
+            className={TOOLBAR_FOCUS}
           >
             <AlignJustify className="size-4" />
           </Button>
@@ -335,7 +387,7 @@ export default function RichTextEditor({
         )}
       </div>
       <div
-        className={`text-foreground resume-prose min-h-[140px] bg-transparent p-3 text-sm focus:outline-none [&_.ProseMirror]:outline-none ${compact ? '[&_.ProseMirror]:min-h-[64px]' : ''}`}
+        className={`text-foreground resume-prose p-4 text-sm leading-relaxed [&_.ProseMirror]:outline-none ${compact ? '[&_.ProseMirror]:min-h-16' : '[&_.ProseMirror]:min-h-36'}`}
       >
         <EditorContent editor={editor} />
       </div>

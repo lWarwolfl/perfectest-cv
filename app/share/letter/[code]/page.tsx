@@ -4,7 +4,7 @@ import { getPublicLetterAction } from '@/server/letter/letter.actions'
 import { LetterRenderer } from '@/features/letter/components/letter-renderer'
 import { normalizeLetterDesign } from '@/features/letter/types'
 import { pageDims } from '@/lib/page'
-import { ShareFooter } from '@/components/common/share-footer'
+import { SharedDocument } from '@/components/common/shared-document'
 import type { LetterDesign } from '@/features/letter/types'
 
 interface SharePageProps {
@@ -32,14 +32,13 @@ export default async function SharedLetterPage({ params }: SharePageProps) {
   )
 
   return (
-    <div className="preview-light share-bg flex min-h-screen flex-col items-center gap-0 px-4 py-6">
-      <div
-        className="border-border w-full border bg-white shadow-sm"
-        style={{ maxWidth: widthMm * 3.78 }}
-      >
-        <LetterRenderer form={letter} design={design} fit />
-      </div>
-      <ShareFooter />
-    </div>
+    <SharedDocument
+      title={letter.title || 'Cover letter'}
+      kind="Cover letter"
+      pageFormat={design.customization.regional?.pageFormat || 'A4'}
+      width={widthMm * (794 / 210)}
+    >
+      <LetterRenderer form={letter} design={design} fit />
+    </SharedDocument>
   )
 }

@@ -44,6 +44,7 @@ export default function PageFrameSettings({
             <button
               key={option.value}
               type="button"
+              aria-pressed={active}
               onClick={() => onPatch({ selectedStyle: option.value })}
               className={cn(
                 'flex flex-col items-center gap-2 rounded-xl border px-2 py-2.5 text-xs transition-colors',
@@ -76,6 +77,7 @@ export default function PageFrameSettings({
               <button
                 key={w.value}
                 type="button"
+                aria-pressed={currentWidth === w.value}
                 onClick={() => onPatch({ width: { ...border.width, [frameKey]: w.value } })}
                 className={cn(
                   'rounded-xl border px-2 py-2 text-xs transition-colors',

@@ -6,6 +6,7 @@ import { headerIconStyle } from '@/features/resume/header-icon-style'
 import { DocumentLink } from '@/features/resume/components/document-link'
 import { PAGE_PX } from '@/features/resume/components/resume-renderer'
 import { Paginated } from '@/components/common/paginated'
+import { documentPageFrame } from '@/features/resume/page-frame'
 import { fontCss } from '@/features/resume/fonts'
 import { Mail, Phone, MapPin, Globe, AtSign, Link as LinkIcon } from 'lucide-react'
 
@@ -73,6 +74,7 @@ export function LetterRenderer({
   const design = normalizeLetterDesign(rawDesign)
   const c = design.customization
   const colors = customizationColors(c)
+  const frame = documentPageFrame(c.border, colors)
   const header = c.header
   const spacing = c.spacing
   const fontFamily = fontCss(c.font.fontFamily)
@@ -320,7 +322,7 @@ export function LetterRenderer({
         lineHeight: lh,
         color: colors.text,
         backgroundColor: colors.bg,
-        padding: `${14 + Number(spacing.marginVertical) * 3}px ${16 + Number(spacing.marginHorizontal) * 3}px`,
+        padding: `${14 + Number(spacing.marginVertical) * 3 + frame.inset}px ${16 + Number(spacing.marginHorizontal) * 3 + frame.inset}px`,
         width: `${page.width}px`,
       }}
     >
@@ -329,7 +331,13 @@ export function LetterRenderer({
     </div>
   )
   return (
-    <Paginated width={page.width} height={page.height} fit={fit}>
+    <Paginated
+      width={page.width}
+      height={page.height}
+      fit={fit}
+      backgroundColor={colors.bg}
+      frameStyle={frame.style}
+    >
       {body}
     </Paginated>
   )

@@ -19,6 +19,7 @@ import type { Customization } from '@/features/resume/types'
 import { useAutosaveStore } from '@/stores/use-autosave-store'
 import { useAutosave, AutosaveStatus, AutosaveDialog } from '@/components/editor/autosave'
 import EditorHeader, { EditorShell } from '@/components/editor/editor-header'
+import { DocumentPreview } from '@/components/editor/document-preview'
 import { ScreenGate } from '@/components/editor/screen-gate'
 import { LetterRenderer } from '@/features/letter/components/letter-renderer'
 import LetterDesignSidebar from '@/features/letter/components/letter-design-sidebar'
@@ -319,9 +320,12 @@ export default function LetterEditorPage() {
           </div>
         }
         preview={
-          <div className="preview-light">
-            <LetterRenderer form={form} design={design} />
-          </div>
+          <DocumentPreview
+            title={titleDraft}
+            pageFormat={design.customization.regional?.pageFormat}
+          >
+            {(fit) => <LetterRenderer fit={fit} form={form} design={design} />}
+          </DocumentPreview>
         }
       />
       <LetterHelpDialog open={helpOpen} onOpenChange={setHelpOpen} />

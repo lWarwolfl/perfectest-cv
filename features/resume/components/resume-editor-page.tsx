@@ -33,6 +33,7 @@ import { LabeledInput } from '@/components/ui/labeled'
 import { Button } from '@/components/ui/button'
 import { ArrowLeftRight } from 'lucide-react'
 import EditorHeader, { EditorShell } from '@/components/editor/editor-header'
+import { DocumentPreview } from '@/components/editor/document-preview'
 import { ScreenGate } from '@/components/editor/screen-gate'
 import { PageLoader } from '@/components/common/page-loader'
 import ResumeSidebar from '@/components/editor/resume/resume-sidebar'
@@ -82,9 +83,11 @@ export default function ResumeEditorPage() {
   const [tab, setTab] = useState<'content' | 'design'>('content')
   const [detailsOpen, setDetailsOpen] = useState(false)
   const [titleDraft, setTitleDraft] = useState('')
-  const [confirmDelete, setConfirmDelete] = useState<
-    { kind: 'section' | 'entry'; id: string; title: string } | null
-  >(null)
+  const [confirmDelete, setConfirmDelete] = useState<{
+    kind: 'section' | 'entry'
+    id: string
+    title: string
+  } | null>(null)
   const [helpOpen, setHelpOpen] = useState(false)
 
   // First-run help: show after template creation (?first=1) or on the very first visit.
@@ -297,7 +300,7 @@ export default function ResumeEditorPage() {
         }
         sidebar={
           <div className="flex min-h-0 flex-1 flex-col">
-            <div className="bg-background/95 sticky top-0 z-10 flex items-center gap-2 border-b px-3 py-2.5 backdrop-blur">
+            <div className="bg-card sticky top-0 z-10 flex min-h-14 items-center gap-2 border-b px-4 py-2.5">
               <Button
                 variant="outline"
                 size="icon-sm"
@@ -375,7 +378,10 @@ export default function ResumeEditorPage() {
                     prev.map((s) => {
                       if (s.id !== sectionId) return s
                       const byId = new Map(s.entries.map((e) => [e.id, e]))
-                      return { ...s, entries: entryIds.map((eid) => byId.get(eid)!).filter(Boolean) }
+                      return {
+                        ...s,
+                        entries: entryIds.map((eid) => byId.get(eid)!).filter(Boolean),
+                      }
                     })
                   )
                   reorderEntries.mutate({ sectionId, entryIds })
@@ -415,9 +421,16 @@ export default function ResumeEditorPage() {
           </div>
         }
         preview={
-          <div className="preview-light">
-            <ResumeRenderer personalDetails={personal} sections={sections} customization={custom} />
-          </div>
+          <DocumentPreview title={titleDraft} pageFormat={custom.regional?.pageFormat}>
+            {(fit) => (
+              <ResumeRenderer
+                fit={fit}
+                personalDetails={personal}
+                sections={sections}
+                customization={custom}
+              />
+            )}
+          </DocumentPreview>
         }
       />
       <ConfirmDialog

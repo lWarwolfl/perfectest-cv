@@ -15,12 +15,10 @@ export function CustomizeCard({
   children: React.ReactNode
 }) {
   return (
-    <section className="border-border bg-card rounded-2xl border p-5 shadow-xs">
+    <section className="border-border bg-card rounded-xl border p-4">
       <header className="mb-4">
         <div className="text-foreground flex items-center gap-2.5 text-sm font-semibold">
-          <span className="bg-muted text-muted-foreground flex size-7 items-center justify-center rounded-lg">
-            <Icon className="size-4" />
-          </span>
+          <Icon className="text-muted-foreground size-4" />
           {title}
         </div>
         {description && (
@@ -57,7 +55,7 @@ export default function CustomizeTabLayout({
       <div
         role="tablist"
         aria-label="Customization groups"
-        className="border-border/60 bg-background/80 sticky top-0 z-10 flex gap-1.5 overflow-x-auto border-b px-4 py-3 backdrop-blur"
+        className="border-border bg-background sticky top-0 z-10 grid grid-cols-5 gap-1 border-b px-3 py-3"
       >
         {groups.map((group) => {
           const isActive = group.id === active
@@ -69,7 +67,7 @@ export default function CustomizeTabLayout({
               aria-selected={isActive}
               onClick={() => onSelect(group.id)}
               className={cn(
-                'flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors',
+                'flex min-w-0 flex-col items-center gap-1.5 rounded-lg px-1 py-2 text-[11px] font-medium transition-colors',
                 isActive
                   ? 'bg-primary text-primary-foreground'
                   : 'text-muted-foreground hover:bg-muted hover:text-foreground'

@@ -84,7 +84,7 @@ export default function ResumeSidebar({
               Cancel
             </Button>
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto p-3">
+          <div className="min-h-0 flex-1 overflow-y-auto p-4">
             <EntryForm
               key={entry.id}
               entry={entry}
@@ -95,11 +95,12 @@ export default function ResumeSidebar({
           </div>
         </div>
       ) : (
-        <div className="min-h-0 flex-1 overflow-y-auto p-3">
+        <div className="min-h-0 flex-1 overflow-y-auto p-4">
           <div className="border-border bg-card mb-3 rounded-xl border">
             <button
               type="button"
-              className="flex w-full items-center gap-2 p-3 text-left"
+              aria-expanded={detailsOpen}
+              className="hover:bg-muted/50 flex w-full items-center gap-2 rounded-xl p-3.5 text-left transition-colors"
               onClick={() => onDetailsOpenChange(!detailsOpen)}
             >
               <UserRound className="text-muted-foreground size-4" />
@@ -116,7 +117,7 @@ export default function ResumeSidebar({
               </div>
             )}
           </div>
-          <div className="mb-3 flex flex-wrap gap-1.5">
+          <div className="mb-4 flex flex-wrap gap-1.5">
             {[...Object.keys(SECTION_LABELS)]
               .filter(
                 (st) =>
@@ -137,7 +138,7 @@ export default function ResumeSidebar({
                 )
               })}
           </div>
-          <div className="space-y-2">
+          <div className="space-y-3">
             {sections.map((s) => (
               <SectionCard
                 key={s.id}

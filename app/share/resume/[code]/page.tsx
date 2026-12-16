@@ -4,7 +4,7 @@ import { asc, eq, inArray } from 'drizzle-orm'
 import { db } from '@/drizzle'
 import { ResumeSection, ResumeEntry } from '@/drizzle/schema'
 import { getPublicResumeAction } from '@/server/resume/resume.actions'
-import { ShareFooter } from '@/components/common/share-footer'
+import { SharedDocument } from '@/components/common/shared-document'
 import { ResumeRenderer } from '@/features/resume/components/resume-renderer'
 import { EMPTY_PERSONAL_DETAILS } from '@/features/resume/defaults'
 import { normalizeCustomization } from '@/features/resume/customization'
@@ -56,19 +56,18 @@ export default async function SharedResumePage({ params }: SharePageProps) {
   const { widthMm } = pageDims(c.regional?.pageFormat)
 
   return (
-    <div className="preview-light share-bg flex min-h-screen flex-col items-center gap-0 px-4 py-6">
-      <div
-        className="border-border w-full border bg-white shadow-sm"
-        style={{ maxWidth: widthMm * 3.78 }}
-      >
-        <ResumeRenderer
-          fit
-          personalDetails={{ ...EMPTY_PERSONAL_DETAILS, ...(resume.personalDetails || {}) }}
-          sections={doc}
-          customization={c}
-        />
-      </div>
-      <ShareFooter />
-    </div>
+    <SharedDocument
+      title={resume.personalDetails?.fullName || resume.title || 'Resume'}
+      kind="Resume"
+      pageFormat={c.regional?.pageFormat || 'A4'}
+      width={widthMm * (794 / 210)}
+    >
+      <ResumeRenderer
+        fit
+        personalDetails={{ ...EMPTY_PERSONAL_DETAILS, ...(resume.personalDetails || {}) }}
+        sections={doc}
+        customization={c}
+      />
+    </SharedDocument>
   )
 }

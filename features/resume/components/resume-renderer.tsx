@@ -21,6 +21,7 @@ import { headerIconStyle } from '@/features/resume/header-icon-style'
 import { DocumentLink } from './document-link'
 import { fontCss } from '@/features/resume/fonts'
 import { Paginated } from '@/components/common/paginated'
+import { documentPageFrame } from '@/features/resume/page-frame'
 import { Link as LinkIcon, Mail, Phone, Globe, AtSign, MapPin } from 'lucide-react'
 
 export const PAGE_PX = {
@@ -1040,16 +1041,8 @@ export function ResumeRenderer({
   const leftWidth = Math.min(Math.max(layout.two.leftWidth || 50, 40), 60)
   const divider = Boolean(layout.two?.divider)
   const borderCfg = customization.border || DEFAULT_CUSTOMIZATION.border
-  const linePx = borderCfg.width?.line === 's' ? 1 : borderCfg.width?.line === 'l' ? 3 : 2
-  const frameLine =
-    borderCfg.selectedStyle === 'line' ? `${linePx}px solid ${colors.accent}` : undefined
-  const filledPadding =
-    borderCfg.width.filled === 's' ? 6 : borderCfg.width.filled === 'l' ? 18 : 12
-  const pagePadding = `${14 + Number(spacing.marginVertical) * 3}px ${16 + Number(spacing.marginHorizontal) * 3}px`
-  const frameFill =
-    borderCfg.selectedStyle === 'filled'
-      ? `color-mix(in srgb, ${colors.accent} 12%, ${colors.bg})`
-      : undefined
+  const frame = documentPageFrame(borderCfg, colors)
+  const pagePadding = `${14 + Number(spacing.marginVertical) * 3 + frame.inset}px ${16 + Number(spacing.marginHorizontal) * 3 + frame.inset}px`
 
   const content = isTwoCol ? (
     <div
@@ -1099,29 +1092,22 @@ export function ResumeRenderer({
         fontSize: `${10 + fs}px`,
         lineHeight: lh,
         color: colors.text,
-        padding: borderCfg.selectedStyle === 'filled' ? `${filledPadding}px` : pagePadding,
+        padding: pagePadding,
         width: `${page.width}px`,
-        border: frameLine,
-        background: frameFill || colors.bg,
+        background: colors.bg,
       }}
     >
-      {borderCfg.selectedStyle === 'filled' ? (
-        <div
-          style={{
-            background: colors.bg,
-            padding: pagePadding,
-            border: `1px solid color-mix(in srgb, ${colors.accent} 30%, transparent)`,
-          }}
-        >
-          {content}
-        </div>
-      ) : (
-        content
-      )}
+      {content}
     </div>
   )
   return (
-    <Paginated width={page.width} height={page.height} fit={fit}>
+    <Paginated
+      width={page.width}
+      height={page.height}
+      fit={fit}
+      backgroundColor={colors.bg}
+      frameStyle={frame.style}
+    >
       {body}
     </Paginated>
   )

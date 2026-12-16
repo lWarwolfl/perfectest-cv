@@ -26,7 +26,7 @@ export default function EditorHeader({
   saveStatus,
 }: EditorHeaderProps) {
   return (
-    <header className="border-border bg-background/95 sticky top-0 z-20 flex h-14 shrink-0 items-center gap-3 border-b px-4 backdrop-blur">
+    <header className="border-border bg-card sticky top-0 z-20 flex h-16 shrink-0 items-center gap-4 border-b px-5 print:hidden">
       <div className="flex items-center gap-2">
         <Link
           href="/dashboard"
@@ -93,12 +93,13 @@ export function EditorShell({
     <div className={cn('flex h-full flex-col', className)}>
       {header}
       <div className="editor-body flex min-h-0 flex-1 max-lg:hidden">
-        <div className="border-border bg-card flex w-[30rem] shrink-0 flex-col border-r print:hidden">
+        <aside
+          aria-label="Document editor"
+          className="border-border bg-background flex w-[27rem] shrink-0 flex-col border-r xl:w-[30rem] print:hidden"
+        >
           {sidebar}
-        </div>
-        <div className="print-area bg-muted/25 flex-1 overflow-auto p-6 print:bg-white print:p-0 lg:p-8">
-          {preview}
-        </div>
+        </aside>
+        <main className="print-area flex min-h-0 min-w-0 flex-1 flex-col">{preview}</main>
       </div>
     </div>
   )

@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import type { CSSProperties } from 'react'
 
 /**
  * Item-aware pagination: slices a fixed page-size document into N stacked page
@@ -18,9 +19,32 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
  */
 
 const BLOCK = new Set([
-  'DIV', 'P', 'UL', 'OL', 'LI', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6',
-  'TABLE', 'THEAD', 'TBODY', 'TFOOT', 'TR', 'SECTION', 'ARTICLE',
-  'HEADER', 'FOOTER', 'BLOCKQUOTE', 'FIGURE', 'PRE', 'HR', 'FORM', 'DETAILS',
+  'DIV',
+  'P',
+  'UL',
+  'OL',
+  'LI',
+  'H1',
+  'H2',
+  'H3',
+  'H4',
+  'H5',
+  'H6',
+  'TABLE',
+  'THEAD',
+  'TBODY',
+  'TFOOT',
+  'TR',
+  'SECTION',
+  'ARTICLE',
+  'HEADER',
+  'FOOTER',
+  'BLOCKQUOTE',
+  'FIGURE',
+  'PRE',
+  'HR',
+  'FORM',
+  'DETAILS',
 ])
 
 export interface Atom {
@@ -109,7 +133,14 @@ function measureUnits(
     const hb = el.getBoundingClientRect().height * k
     if (!(hb > 0)) return
     const m = margins(el)
-    raw.push({ el, top: (topWithin(el, wrap) - origin) * k, h: hb, mT: m.mT, mB: m.mB, head: false })
+    raw.push({
+      el,
+      top: (topWithin(el, wrap) - origin) * k,
+      h: hb,
+      mT: m.mT,
+      mB: m.mB,
+      head: false,
+    })
   })
   // atomic leaves outside any marked item (paragraphs, rows, section titles)
   root.querySelectorAll('*').forEach((n) => {
@@ -152,8 +183,7 @@ function measureUnits(
 export function computeCuts(units: Atom[], cap: number, total: number): number[] {
   cap = Math.max(50, cap)
   const fits = (u: Atom) => u.post - u.pre <= cap
-  const blocked = (c: number) =>
-    units.some((u) => fits(u) && u.pre < c - 1 && u.post > c + 1)
+  const blocked = (c: number) => units.some((u) => fits(u) && u.pre < c - 1 && u.post > c + 1)
   const cuts = [0]
   let start = 0
   while (start + cap < total && cuts.length < 100) {
@@ -179,11 +209,15 @@ export function Paginated({
   width,
   height,
   fit = false,
+  backgroundColor = '#ffffff',
+  frameStyle,
   children,
 }: {
   width: number
   height: number
   fit?: boolean
+  backgroundColor?: string
+  frameStyle?: CSSProperties
   children: React.ReactNode
 }) {
   const wrapRef = useRef<HTMLDivElement>(null)
@@ -209,10 +243,8 @@ export function Paginated({
       return computeCuts(units, capN, total)
     }
     const next = cols.length
-      // origin is a screen-px offset (subtracted from rects before the k
-      // multiply); body content starts at its scaled padding pT*k
       ? cols.map((col) => run(col, topWithin(col, wrap)))
-      : [run(body, pT * k)]
+      : [run(body, pT / k)]
     setCuts((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next))
   }, [height])
 
@@ -276,7 +308,7 @@ export function Paginated({
       if (!wrapEl || !bodyEl) return
       bodyEl.style.clipPath = ''
       const cols = Array.from(bodyEl.querySelectorAll<HTMLElement>('[data-pb-col]'))
-      const shift = (seq: number[]) => (seq[i] ?? (seq[seq.length - 1] ?? 0) + height)
+      const shift = (seq: number[]) => seq[i] ?? (seq[seq.length - 1] ?? 0) + height
       if (i > 0) {
         let cover = box.querySelector<HTMLElement>(':scope > .pb-cover')
         if (!cover) {
@@ -315,28 +347,33 @@ export function Paginated({
         bodyEl.style.height = ''
       }
     })
-  }, [cuts, height])
+  }, [cuts, height, children])
 
   const pages = Math.max(...cuts.map((c) => c.length))
-  const totalH = pages * height * scale
+  const totalH = (pages * height + Math.max(0, pages - 1) * 24) * scale
 
   return (
     <div
       ref={outerRef}
-      className={fit ? 'w-full' : undefined}
+      className={fit ? 'pb-viewport w-full' : undefined}
       style={fit ? { height: totalH, opacity: fit && !scale ? 0 : undefined } : undefined}
     >
-      <div style={fit ? { width: width * scale, height: totalH, margin: '0 auto' } : undefined}>
+      <div
+        className="pb-scaled-page-wrap"
+        style={fit ? { width: width * scale, height: totalH, margin: '0 auto' } : undefined}
+      >
         <div
           className="print-pages flex flex-col items-center gap-6 print:gap-0"
-          style={fit ? { width, transform: `scale(${scale})`, transformOrigin: 'top left' } : undefined}
+          style={
+            fit ? { width, transform: `scale(${scale})`, transformOrigin: 'top left' } : undefined
+          }
         >
           <style>{`@page { size: ${width}px ${height}px; margin: 0 }`}</style>
           {Array.from({ length: pages }, (_, i) => (
             <div
               key={i}
-              className="print-page relative overflow-hidden bg-white shadow-md print:shadow-none"
-              style={{ width, height }}
+              className="print-page relative shrink-0 overflow-hidden shadow-lg ring-1 ring-black/5 print:shadow-none print:ring-0"
+              style={{ width, height, backgroundColor }}
             >
               <div
                 ref={i === 0 ? wrapRef : undefined}
@@ -345,6 +382,11 @@ export function Paginated({
               >
                 {children}
               </div>
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 z-20"
+                style={frameStyle}
+              />
             </div>
           ))}
         </div>
