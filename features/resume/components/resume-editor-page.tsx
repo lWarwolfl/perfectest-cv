@@ -31,8 +31,7 @@ import type {
 } from '@/features/resume/types'
 import { LabeledInput } from '@/components/ui/labeled'
 import { Button } from '@/components/ui/button'
-import { ArrowLeftRight } from 'lucide-react'
-import EditorHeader, { EditorShell } from '@/components/editor/editor-header'
+import EditorHeader, { EditorShell, EditorTabs } from '@/components/editor/editor-header'
 import { DocumentPreview } from '@/components/editor/document-preview'
 import { ScreenGate } from '@/components/editor/screen-gate'
 import { PageLoader } from '@/components/common/page-loader'
@@ -262,14 +261,7 @@ export default function ResumeEditorPage() {
   if (isLoading) {
     return (
       <EditorShell
-        header={
-          <EditorHeader
-            overviewHref="/resumes"
-            activeTab={tab}
-            onTabChange={setTab}
-            onDownload={() => {}}
-          />
-        }
+        header={<EditorHeader overviewHref="/resumes" onDownload={() => {}} />}
         sidebar={<div />}
         preview={<PageLoader />}
       />
@@ -283,8 +275,6 @@ export default function ResumeEditorPage() {
         header={
           <EditorHeader
             overviewHref="/resumes"
-            activeTab={tab}
-            onTabChange={setTab}
             onDownload={handlePrint}
             saveStatus={<AutosaveStatus />}
             share={
@@ -301,15 +291,6 @@ export default function ResumeEditorPage() {
         sidebar={
           <div className="flex min-h-0 flex-1 flex-col">
             <div className="bg-card sticky top-0 z-10 flex min-h-14 items-center gap-2 border-b px-4 py-2.5">
-              <Button
-                variant="outline"
-                size="icon-sm"
-                onClick={() => setTab(tab === 'content' ? 'design' : 'content')}
-                aria-label="Swap content/design"
-                title="Swap content / design"
-              >
-                <ArrowLeftRight className="size-4" />
-              </Button>
               <div className="min-w-0 flex-1">
                 <LabeledInput
                   label="Title"
@@ -330,6 +311,7 @@ export default function ResumeEditorPage() {
                 Save
               </Button>
             </div>
+            <EditorTabs value={tab} onChange={setTab} />
             {tab === 'content' ? (
               <ResumeSidebar
                 sections={sections}

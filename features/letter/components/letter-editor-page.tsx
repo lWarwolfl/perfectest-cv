@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useParams, useSearchParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowLeft, ArrowLeftRight } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import { useShareLetter } from '@/features/share/share.hooks'
 import { ShareButton } from '@/components/common/share-button'
 import {
@@ -18,7 +18,7 @@ import { normalizeLetterDesign, type LetterDesign } from '@/features/letter/type
 import type { Customization } from '@/features/resume/types'
 import { useAutosaveStore } from '@/stores/use-autosave-store'
 import { useAutosave, AutosaveStatus, AutosaveDialog } from '@/components/editor/autosave'
-import EditorHeader, { EditorShell } from '@/components/editor/editor-header'
+import EditorHeader, { EditorShell, EditorTabs } from '@/components/editor/editor-header'
 import { DocumentPreview } from '@/components/editor/document-preview'
 import { ScreenGate } from '@/components/editor/screen-gate'
 import { LetterRenderer } from '@/features/letter/components/letter-renderer'
@@ -194,14 +194,7 @@ export default function LetterEditorPage() {
   if (isLoading || !design) {
     return (
       <EditorShell
-        header={
-          <EditorHeader
-            overviewHref="/letters"
-            activeTab={tab}
-            onTabChange={setTab}
-            onDownload={() => {}}
-          />
-        }
+        header={<EditorHeader overviewHref="/letters" onDownload={() => {}} />}
         sidebar={<div />}
         preview={<PageLoader />}
       />
@@ -215,11 +208,6 @@ export default function LetterEditorPage() {
         header={
           <EditorHeader
             overviewHref="/letters"
-            activeTab={tab}
-            onTabChange={(t) => {
-              setTab(t)
-              setActiveSection(null)
-            }}
             onDownload={handlePrint}
             saveStatus={<AutosaveStatus />}
             share={
@@ -236,35 +224,17 @@ export default function LetterEditorPage() {
         sidebar={
           <div className="flex min-h-0 flex-1 flex-col">
             <div className="bg-background flex shrink-0 items-center gap-2 border-b px-3 py-2.5">
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                onClick={() =>
-                  activeSection
-                    ? closeSection(false)
-                    : setTab(tab === 'content' ? 'design' : 'content')
-                }
-                aria-label={
-                  activeSection
-                    ? 'Back to all blocks'
-                    : tab === 'content'
-                      ? 'Switch to design settings'
-                      : 'Switch to content'
-                }
-                title={
-                  activeSection
-                    ? 'Back — unsaved changes in this block are discarded'
-                    : tab === 'content'
-                      ? 'Design settings'
-                      : 'Content'
-                }
-              >
-                {activeSection ? (
+              {activeSection && (
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  onClick={() => closeSection(false)}
+                  aria-label="Back to all blocks"
+                  title="Back — unsaved changes in this block are discarded"
+                >
                   <ArrowLeft className="size-4" />
-                ) : (
-                  <ArrowLeftRight className="size-4" />
-                )}
-              </Button>
+                </Button>
+              )}
               <div className="min-w-0 flex-1">
                 <LabeledInput
                   label="Letter title"
@@ -285,6 +255,13 @@ export default function LetterEditorPage() {
                 Save
               </Button>
             </div>
+            <EditorTabs
+              value={tab}
+              onChange={(next) => {
+                setTab(next)
+                setActiveSection(null)
+              }}
+            />
             {tab === 'content' ? (
               activeSection ? (
                 <LetterSectionPanel

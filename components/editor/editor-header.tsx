@@ -5,13 +5,11 @@ import { EditorLogo } from '@/components/editor/screen-gate'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { cn } from '@/lib/utils'
-import { Download, Eye } from 'lucide-react'
+import { ArrowLeft, Download } from 'lucide-react'
 import Link from 'next/link'
 
 interface EditorHeaderProps {
   overviewHref: string
-  activeTab: 'content' | 'design'
-  onTabChange: (tab: 'content' | 'design') => void
   onDownload: () => void
   share?: React.ReactNode
   saveStatus?: React.ReactNode
@@ -19,8 +17,6 @@ interface EditorHeaderProps {
 
 export default function EditorHeader({
   overviewHref,
-  activeTab,
-  onTabChange,
   onDownload,
   share,
   saveStatus,
@@ -36,35 +32,25 @@ export default function EditorHeader({
           <EditorLogo />
         </Link>
         <Button
-          variant="ghost"
+          variant="secondary"
           size="sm"
           className="max-lg:hidden"
           render={<Link href={overviewHref} />}
         >
-          <Eye className="size-4" />
-          Overview
+          <ArrowLeft className="size-4" />
+          Back
         </Button>
         <Button
-          variant="ghost"
+          variant="secondary"
           size="icon-sm"
           className="lg:hidden"
-          aria-label="Back to overview"
-          title="Back to overview"
+          aria-label="Back"
+          title="Back"
           render={<Link href={overviewHref} />}
         >
-          <Eye className="size-4" />
+          <ArrowLeft className="size-4" />
         </Button>
       </div>
-      <Tabs
-        className="max-sm:hidden"
-        value={activeTab}
-        onValueChange={(v) => onTabChange(v as 'content' | 'design')}
-      >
-        <TabsList>
-          <TabsTrigger value="content">Content</TabsTrigger>
-          <TabsTrigger value="design">Design</TabsTrigger>
-        </TabsList>
-      </Tabs>
       <div className="ml-auto flex items-center gap-2">
         {saveStatus}
         <ThemeToggle />
@@ -75,6 +61,37 @@ export default function EditorHeader({
         </Button>
       </div>
     </header>
+  )
+}
+
+export function EditorTabs({
+  value,
+  onChange,
+}: {
+  value: 'content' | 'design'
+  onChange: (tab: 'content' | 'design') => void
+}) {
+  const triggerClassName =
+    'h-full rounded-none border-0 border-b-2 border-transparent px-4 py-3 data-active:border-primary data-active:bg-card data-active:text-primary data-active:shadow-none dark:data-active:border-primary dark:data-active:bg-card dark:data-active:text-primary group-data-[variant=default]/tabs-list:data-active:shadow-none focus-visible:ring-inset'
+
+  return (
+    <Tabs
+      value={value}
+      onValueChange={(tab) => onChange(tab as 'content' | 'design')}
+      className="shrink-0 gap-0"
+    >
+      <TabsList
+        aria-label="Editor mode"
+        className="border-border bg-muted/40 w-full gap-0 rounded-none border-b p-0 group-data-horizontal/tabs:h-11"
+      >
+        <TabsTrigger value="content" className={triggerClassName}>
+          Content
+        </TabsTrigger>
+        <TabsTrigger value="design" className={triggerClassName}>
+          Design
+        </TabsTrigger>
+      </TabsList>
+    </Tabs>
   )
 }
 
