@@ -49,5 +49,5 @@ export function ScreenGate({
 }
 
 export function EditorLogo() {
-  return <Image alt="Perfectest CV logo" src={logo} className="size-9 max-md:hidden" />
+  return <Image alt="Perfectest CV logo" src={logo} className="size-8 max-md:hidden" />
 }
