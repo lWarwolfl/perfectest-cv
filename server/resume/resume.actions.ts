@@ -107,11 +107,22 @@ export async function createResumeAction(title?: string) {
   return resume
 }
 
-const ADJETIVES = ['Swift', 'Bold', 'Clear', 'Prime', 'Nova', 'Bright', 'Keen', 'Sharp', 'Vivid', 'Stark']
+const ADJETIVES = [
+  'Swift',
+  'Bold',
+  'Clear',
+  'Prime',
+  'Nova',
+  'Bright',
+  'Keen',
+  'Sharp',
+  'Vivid',
+  'Stark',
+]
 const NOUNS = ['Resume', 'Draft', 'Profile', 'Story', 'Pitch', 'Resume', 'Candidacy']
 
 function randomResumeTitle(templateName: string) {
-  const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)]
+  const pick = <T>(a: T[]) => a[Math.floor(Math.random() * a.length)]
   return `${templateName.split(' ')[0]} ${pick(ADJETIVES)} ${pick(NOUNS)}`
 }
 
@@ -187,7 +198,12 @@ export async function duplicateResumeAction(resumeId: string) {
     )
     .returning()
   const entryRows = sections.flatMap((s, i) =>
-    s.entries.map((e, j) => ({ sectionId: newSections[i].id, order: j, hidden: e.hidden, data: e.data }))
+    s.entries.map((e, j) => ({
+      sectionId: newSections[i].id,
+      order: j,
+      hidden: e.hidden,
+      data: e.data,
+    }))
   )
   if (entryRows.length) await db.insert(ResumeEntry).values(entryRows)
   return copy
@@ -259,6 +275,56 @@ export async function addSectionAction(resumeId: string, sectionType: SectionTyp
     .values({ sectionId: section.id, order: 0, data: defaultEntryData(sectionType) })
     .returning()
   return { section, entry }
+}
+
+export async function saveSectionDraftAction(
+  resumeId: string,
+  section: Pick<TSection, 'id' | 'sectionType' | 'order'>,
+  entryId: string
+) {
+  await requireOwnedResume(resumeId)
+  if (!(section.sectionType in SECTION_LABELS)) throw new Error('Invalid section type')
+  await db.transaction(async (tx) => {
+    await tx
+      .insert(ResumeSection)
+      .values({
+        ...section,
+        resumeId,
+        displayName: SECTION_LABELS[section.sectionType],
+        iconKey: SECTION_ICONS[section.sectionType],
+      })
+      .onConflictDoNothing()
+    const saved = await tx.query.ResumeSection.findFirst({
+      where: eq(ResumeSection.id, section.id),
+    })
+    if (!saved || saved.resumeId !== resumeId) throw new Error('Section not found')
+    await tx
+      .insert(ResumeEntry)
+      .values({
+        id: entryId,
+        sectionId: section.id,
+        order: 0,
+        data: defaultEntryData(section.sectionType),
+      })
+      .onConflictDoNothing()
+    const entry = await tx.query.ResumeEntry.findFirst({ where: eq(ResumeEntry.id, entryId) })
+    if (!entry || entry.sectionId !== section.id) throw new Error('Entry not found')
+  })
+}
+
+export async function saveEntryDraftAction(sectionId: string, entry: Pick<TEntry, 'id' | 'order'>) {
+  const section = await requireOwnedSection(sectionId)
+  await requireOwnedResume(section.resumeId)
+  await db
+    .insert(ResumeEntry)
+    .values({
+      ...entry,
+      sectionId,
+      data: defaultEntryData(section.sectionType),
+    })
+    .onConflictDoNothing()
+  const saved = await db.query.ResumeEntry.findFirst({ where: eq(ResumeEntry.id, entry.id) })
+  if (!saved || saved.sectionId !== sectionId) throw new Error('Entry not found')
 }
 
 export async function deleteSectionAction(sectionId: string) {
@@ -366,10 +432,7 @@ export async function listResumePreviewsAction({ page = 1, limit = 6, query = ''
   const filter = q
     ? and(eq(Resume.userId, user.id), ilike(Resume.title, `%${q}%`))
     : eq(Resume.userId, user.id)
-  const [{ count: totalCount }] = await db
-    .select({ count: count() })
-    .from(Resume)
-    .where(filter)
+  const [{ count: totalCount }] = await db.select({ count: count() }).from(Resume).where(filter)
   const pagination = {
     page,
     totalPages: Math.max(1, Math.ceil(totalCount / limit)),
@@ -447,7 +510,8 @@ export async function syncFlowcvResumeAction(resumeId: string, flowcvUrl: string
   })
   if (!owned) throw new Error('Resume not found')
 
-  const { fetchFlowcvResume, flowcvToPersonalDetails, flowcvToEntryData } = await import('@/lib/flowcv')
+  const { fetchFlowcvResume, flowcvToPersonalDetails, flowcvToEntryData } =
+    await import('@/lib/flowcv')
   const data = await fetchFlowcvResume(flowcvUrl)
 
   await db

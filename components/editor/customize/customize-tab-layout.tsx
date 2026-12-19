@@ -15,8 +15,8 @@ export function CustomizeCard({
   children: React.ReactNode
 }) {
   return (
-    <section className="border-border/70 bg-card rounded-xl border p-4">
-      <header className="border-border/50 mb-4 border-b pb-3">
+    <section className="border-border/70 bg-card rounded-xl border p-3">
+      <header className="border-border/50 mb-3 border-b pb-3">
         <div className="text-foreground flex items-center gap-2.5 text-[13px] font-semibold">
           <Icon className="text-muted-foreground size-4" />
           {title}
@@ -25,7 +25,7 @@ export function CustomizeCard({
           <p className="text-muted-foreground mt-1.5 text-xs leading-relaxed">{description}</p>
         )}
       </header>
-      <div className="space-y-5">{children}</div>
+      <div className="space-y-3">{children}</div>
     </section>
   )
 }
@@ -48,14 +48,14 @@ export default function CustomizeTabLayout({
   children: React.ReactNode
 }) {
   if (!groups || !onSelect) {
-    return <div className="space-y-4 p-5 pb-8">{children}</div>
+    return <div className="space-y-3 p-3 pb-4">{children}</div>
   }
   return (
     <div className="flex min-h-0 flex-col">
       <div
         role="tablist"
         aria-label="Customization groups"
-        className="border-border/60 bg-background sticky top-0 z-10 grid grid-cols-5 gap-1 border-b px-4 py-3"
+        className="border-border/60 bg-background grid grid-cols-5 gap-1 border-b px-2 py-2"
       >
         {groups.map((group) => {
           const isActive = group.id === active
@@ -69,7 +69,7 @@ export default function CustomizeTabLayout({
               className={cn(
                 'focus-visible:ring-ring flex min-w-0 flex-col items-center gap-1.5 rounded-lg border border-transparent px-1 py-2.5 text-[11px] font-medium transition-colors outline-none focus-visible:ring-2',
                 isActive
-                  ? 'border-border/70 bg-card text-primary shadow-xs'
+                  ? 'border-border/70 bg-card text-primary'
                   : 'text-muted-foreground hover:bg-muted hover:text-foreground'
               )}
             >
@@ -79,7 +79,7 @@ export default function CustomizeTabLayout({
           )
         })}
       </div>
-      <div className="space-y-4 p-5 pb-8">{children}</div>
+      <div className="space-y-3 p-3 pb-4">{children}</div>
     </div>
   )
 }

@@ -72,13 +72,13 @@ export function EditorTabs({
   onChange: (tab: 'content' | 'design') => void
 }) {
   const triggerClassName =
-    'h-9 gap-2 rounded-[calc(var(--radius-xl)_-_3px)] px-4 text-xs font-semibold data-active:bg-card data-active:text-foreground dark:data-active:bg-card dark:data-active:border-border focus-visible:ring-inset'
+    'h-9 gap-2 rounded-[calc(var(--radius-xl)_-_3px)] px-4 text-xs font-semibold data-active:bg-card data-active:text-foreground dark:data-active:bg-card dark:data-active:border-border data-active:shadow-none group-data-[variant=default]/tabs-list:data-active:shadow-none focus-visible:ring-inset'
 
   return (
     <Tabs
       value={value}
       onValueChange={(tab) => onChange(tab as 'content' | 'design')}
-      className="border-border/60 bg-card shrink-0 gap-0 border-b px-5 pb-4"
+      className="border-border/60 bg-card shrink-0 gap-0 border-b px-3 pb-2"
     >
       <TabsList
         aria-label="Editor mode"

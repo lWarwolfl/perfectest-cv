@@ -127,7 +127,7 @@ function SortableEntry({
       <button
         type="button"
         onClick={() => onEntryClick(entry.id)}
-        className="hover:bg-muted/50 min-w-0 flex-1 basis-0 p-3 pl-1 text-left transition-colors"
+        className="hover:bg-muted/50 min-w-0 flex-1 basis-0 p-2.5 pl-1 text-left transition-colors"
       >
         <span
           className={`block truncate text-sm font-medium ${entry.hidden ? 'text-muted-foreground/60 line-through' : ''}`}
@@ -215,7 +215,7 @@ export default function SectionCard({
 
   return (
     <div className="border-border/70 bg-card group/section overflow-hidden rounded-xl border">
-      <div className="flex items-center gap-1 px-3 py-3">
+      <div className="flex items-center gap-1 px-2 py-2">
         {(() => {
           const Icon = SECTION_ICONS[section.sectionType]
           return Icon ? (
@@ -288,7 +288,7 @@ export default function SectionCard({
         </Button>
       </div>
       {open && (
-        <div className="border-border/50 space-y-3 border-t px-4 pt-3 pb-4">
+        <div className="border-border/50 space-y-2 border-t p-2">
           <div className="flex flex-wrap items-center gap-2 pb-1">
             <span className="text-muted-foreground text-xs font-medium">Title style</span>
             <Select
@@ -363,9 +363,8 @@ export default function SectionCard({
                 </SortableContext>
               </DndContext>
               <Button
-                variant="ghost"
-                size="sm"
-                className="text-muted-foreground w-full justify-start text-xs"
+                variant="outline"
+                className="h-11 w-full justify-center border-dashed bg-transparent text-xs"
                 onClick={onAddEntry}
               >
                 <Plus className="size-3.5" /> Add entry

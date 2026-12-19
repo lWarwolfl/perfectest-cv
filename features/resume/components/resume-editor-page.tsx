@@ -10,14 +10,16 @@ import {
   useResumeDocument,
   useSaveResumePersonalDetails,
   useSaveResumeCustomization,
-  useAddSection,
-  useDeleteSection,
-  useAddEntry,
-  useDeleteEntry,
   useUpdateEntryData,
 } from '@/features/resume/hooks/resume.hooks'
 import { ResumeRenderer } from '@/features/resume/components/resume-renderer'
-import { EMPTY_PERSONAL_DETAILS, DEFAULT_CUSTOMIZATION } from '@/features/resume/defaults'
+import {
+  EMPTY_PERSONAL_DETAILS,
+  DEFAULT_CUSTOMIZATION,
+  SECTION_LABELS,
+  SECTION_ICONS,
+  defaultEntryData,
+} from '@/features/resume/defaults'
 import { normalizeCustomization, sameCustomization } from '@/features/resume/customization'
 import type {
   PersonalDetails,
@@ -25,6 +27,8 @@ import type {
   EntryData,
   HeadingStyle,
   SectionType,
+  TSection,
+  TEntry,
 } from '@/features/resume/types'
 import { LabeledInput } from '@/components/ui/labeled'
 import EditorHeader, { EditorShell, EditorTabs } from '@/components/editor/editor-header'
@@ -43,6 +47,10 @@ import { useResumeStyleStore } from '@/stores/use-resume-style-store'
 import { useAutosaveStore } from '@/stores/use-autosave-store'
 import { useAutosave, AutosaveStatus, AutosaveDialog } from '@/components/editor/autosave'
 import {
+  saveSectionDraftAction,
+  saveEntryDraftAction,
+  deleteSectionAction,
+  deleteEntryAction,
   renameResumeAction,
   saveSectionMetaAction,
   updateEntryMetaAction,
@@ -66,10 +74,6 @@ export default function ResumeEditorPage() {
   const { data: doc, isLoading } = useResumeDocument(id)
   const savePersonal = useSaveResumePersonalDetails()
   const saveCustom = useSaveResumeCustomization()
-  const addSection = useAddSection(id)
-  const deleteSection = useDeleteSection(id)
-  const addEntry = useAddEntry(id)
-  const deleteEntry = useDeleteEntry(id)
   const updateData = useUpdateEntryData(id)
   const share = useShareResume()
 
@@ -100,6 +104,7 @@ export default function ResumeEditorPage() {
     if (first || !seen) setHelpOpen(true)
     if (first) window.history.replaceState(null, '', `/resumes/${id}`)
   }, [])
+  const profileQueued = useRef(false)
   const pendingSaves = useRef(new Map<string, () => Promise<unknown>>())
   const revision = useRef(0)
   const dirty = useRef(false)
@@ -111,38 +116,56 @@ export default function ResumeEditorPage() {
     if (doc && useAutosaveStore.getState().status !== 'saving') {
       const next = [...(doc.sections || [])].sort((a, b) => a.order - b.order)
       setSections((prev) => {
-        const merged = next.map((section) => {
-          const local = prev.find((s) => s.id === section.id)
-          if (!local) return section
-          const entries = section.entries.map((entry) => {
-            const localEntry = local.entries.find((e) => e.id === entry.id)
-            if (!localEntry) return entry
+        const merged = next
+          .filter((section) => !pendingSaves.current.has(`delete:section:${section.id}`))
+          .map((section) => {
+            const local = prev.find((s) => s.id === section.id)
+            if (!local) return section
+            const entries = section.entries
+              .filter((entry) => !pendingSaves.current.has(`delete:entry:${entry.id}`))
+              .map((entry) => {
+                const localEntry = local.entries.find((e) => e.id === entry.id)
+                if (!localEntry) return entry
+                return {
+                  ...entry,
+                  ...(localEntry._dirty ? { data: localEntry.data, _dirty: true } : {}),
+                  ...(pendingSaves.current.has(`entry:${entry.id}:hidden`)
+                    ? { hidden: localEntry.hidden }
+                    : {}),
+                }
+              })
+            entries.push(
+              ...local.entries.filter(
+                (entry) =>
+                  pendingSaves.current.has(`create:entry:${entry.id}`) &&
+                  !entries.some((e) => e.id === entry.id)
+              )
+            )
+            if (pendingSaves.current.has(`entries:${section.id}:order`)) {
+              entries.sort(
+                (a, b) =>
+                  local.entries.findIndex((e) => e.id === a.id) -
+                  local.entries.findIndex((e) => e.id === b.id)
+              )
+            }
             return {
-              ...entry,
-              ...(localEntry._dirty ? { data: localEntry.data, _dirty: true } : {}),
-              ...(pendingSaves.current.has(`entry:${entry.id}:hidden`)
-                ? { hidden: localEntry.hidden }
+              ...section,
+              entries,
+              ...(pendingSaves.current.has(`section:${section.id}:hidden`)
+                ? { hidden: local.hidden }
+                : {}),
+              ...(pendingSaves.current.has(`section:${section.id}:displayName`)
+                ? { displayName: local.displayName }
                 : {}),
             }
           })
-          if (pendingSaves.current.has(`entries:${section.id}:order`)) {
-            entries.sort(
-              (a, b) =>
-                local.entries.findIndex((e) => e.id === a.id) -
-                local.entries.findIndex((e) => e.id === b.id)
-            )
-          }
-          return {
-            ...section,
-            entries,
-            ...(pendingSaves.current.has(`section:${section.id}:hidden`)
-              ? { hidden: local.hidden }
-              : {}),
-            ...(pendingSaves.current.has(`section:${section.id}:displayName`)
-              ? { displayName: local.displayName }
-              : {}),
-          }
-        })
+        merged.push(
+          ...prev.filter(
+            (section) =>
+              pendingSaves.current.has(`create:section:${section.id}`) &&
+              !merged.some((s) => s.id === section.id)
+          )
+        )
         if (pendingSaves.current.has('sections:order')) {
           merged.sort(
             (a, b) => prev.findIndex((s) => s.id === a.id) - prev.findIndex((s) => s.id === b.id)
@@ -165,8 +188,9 @@ export default function ResumeEditorPage() {
       hydrateStyle(id, initial)
       if (!pendingSaves.current.has('title')) setTitleDraft(doc.resume.title)
       // Profile section is mandatory: auto-create it if missing, and keep exactly one entry.
-      if (!next.some((s) => s.sectionType === 'profile')) {
-        addSection.mutate('profile')
+      if (!next.some((s) => s.sectionType === 'profile') && !profileQueued.current) {
+        profileQueued.current = true
+        addLocalSection('profile')
       }
     }
   }, [doc])
@@ -187,7 +211,9 @@ export default function ResumeEditorPage() {
       if (customDirty.current) {
         await saveCustom.mutateAsync({ id, customization: custom })
       }
-      for (const [key, save] of [...pendingSaves.current]) {
+      for (const [key, save] of [...pendingSaves.current].sort(
+        ([a], [b]) => Number(b.startsWith('create:')) - Number(a.startsWith('create:'))
+      )) {
         await save()
         if (pendingSaves.current.get(key) === save) pendingSaves.current.delete(key)
       }
@@ -238,6 +264,47 @@ export default function ResumeEditorPage() {
   function queueSave(key: string, save: () => Promise<unknown>) {
     pendingSaves.current.set(key, save)
     markDirty()
+  }
+
+  function draftEntry(sectionId: string, type: SectionType, order: number): TEntry {
+    return {
+      id: crypto.randomUUID(),
+      sectionId,
+      order,
+      hidden: false,
+      data: defaultEntryData(type),
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    }
+  }
+
+  function addLocalSection(type: SectionType) {
+    const sectionId = crypto.randomUUID()
+    const entry = draftEntry(sectionId, type, 0)
+    const section: TSection = {
+      id: sectionId,
+      resumeId: id,
+      order: sections.length,
+      sectionType: type,
+      displayName: SECTION_LABELS[type],
+      iconKey: SECTION_ICONS[type],
+      hidden: false,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      entries: [entry],
+    }
+    setSections((prev) => [...prev, section])
+    queueSave(`create:section:${sectionId}`, () => saveSectionDraftAction(id, section, entry.id))
+  }
+
+  function addLocalEntry(sectionId: string) {
+    const section = sections.find((s) => s.id === sectionId)
+    if (!section) return
+    const entry = draftEntry(sectionId, section.sectionType, section.entries.length)
+    setSections((prev) =>
+      prev.map((s) => (s.id === sectionId ? { ...s, entries: [...s.entries, entry] } : s))
+    )
+    queueSave(`create:entry:${entry.id}`, () => saveEntryDraftAction(sectionId, entry))
   }
 
   function patchSectionMeta(sectionId: string, patch: { hidden?: boolean; displayName?: string }) {
@@ -306,7 +373,6 @@ export default function ResumeEditorPage() {
         .find((s) => s.id === editing?.sectionId)
         ?.entries.find((e) => e.id === editing?.entryId)
       if (editingEntry?._dirty) {
-        updateData.mutate({ entryId: editingEntry.id, data: editingEntry.data })
         entriesDirty.current = true
       }
     } else if (doc) {
@@ -366,8 +432,8 @@ export default function ResumeEditorPage() {
           />
         }
         sidebar={
-          <div className="flex min-h-0 flex-1 flex-col">
-            <div className="bg-card sticky top-0 z-10 flex items-center gap-2 px-5 pt-5 pb-4">
+          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+            <div className="bg-card flex shrink-0 items-center gap-2 px-3 pt-3 pb-2">
               <div className="min-w-0 flex-1">
                 <LabeledInput
                   label="Document title"
@@ -405,11 +471,11 @@ export default function ResumeEditorPage() {
                     title: s?.displayName || 'this section',
                   })
                 }}
-                onAddEntry={(sectionId) => addEntry.mutate(sectionId)}
+                onAddEntry={addLocalEntry}
                 onEntryClick={(sectionId, entryId) => setEditing({ sectionId, entryId })}
                 onSaveMeta={patchSectionMeta}
                 onSectionHeadingPatch={patchSectionHeading}
-                onAddSection={(type: SectionType) => addSection.mutate(type)}
+                onAddSection={addLocalSection}
                 onUpdateEntry={mutateData}
                 onDeleteEntry={(entryId) => {
                   const owner = sections.find((s) => s.entries.some((e) => e.id === entryId))
@@ -442,7 +508,7 @@ export default function ResumeEditorPage() {
                 }}
               />
             ) : (
-              <div className="min-h-0 flex-1 overflow-y-auto">
+              <div className="shrink-0">
                 <StyleSettings
                   sections={sections}
                   onChange={(next: Customization) => {
@@ -499,13 +565,18 @@ export default function ResumeEditorPage() {
         }
         confirmLabel="Delete"
         destructive
-        pending={deleteSection.isPending || deleteEntry.isPending}
         onConfirm={() => {
           if (!confirmDelete) return
-          if (confirmDelete.kind === 'section') deleteSection.mutate(confirmDelete.id)
-          else {
+          const deletedId = confirmDelete.id
+          if (confirmDelete.kind === 'section') {
+            setSections((prev) => prev.filter((s) => s.id !== deletedId))
+            queueSave(`delete:section:${deletedId}`, () => deleteSectionAction(deletedId))
+          } else {
             if (editing?.entryId === confirmDelete.id) setEditing(null)
-            deleteEntry.mutate(confirmDelete.id)
+            setSections((prev) =>
+              prev.map((s) => ({ ...s, entries: s.entries.filter((e) => e.id !== deletedId) }))
+            )
+            queueSave(`delete:entry:${deletedId}`, () => deleteEntryAction(deletedId))
           }
           setConfirmDelete(null)
         }}
