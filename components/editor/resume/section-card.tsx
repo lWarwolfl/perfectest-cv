@@ -19,15 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import {
-  ChevronDown,
-  Eye,
-  EyeOff,
-  GripVertical,
-  Pencil,
-  Plus,
-  Trash2,
-} from 'lucide-react'
+import { ChevronDown, Eye, EyeOff, GripVertical, Pencil, Plus, Trash2 } from 'lucide-react'
 import type { TSection, HeadingStyle } from '@/features/resume/types'
 import { SECTION_LABELS } from '@/features/resume/defaults'
 import { SECTION_ICONS } from '@/features/resume/section-icons'
@@ -120,13 +112,13 @@ function SortableEntry({
     <div
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={`bg-card relative flex items-start gap-1 rounded-lg border ${isDragging ? 'z-10 opacity-50' : ''}`}
+      className={`bg-card border-border/60 relative flex items-stretch overflow-hidden rounded-lg border ${isDragging ? 'z-10 opacity-50' : ''}`}
     >
       <button
         ref={setActivatorNodeRef}
         type="button"
         aria-label="Drag entry"
-        className="text-muted-foreground/40 hover:text-muted-foreground mt-3.5 flex cursor-grab touch-none items-center pl-2 active:cursor-grabbing"
+        className="text-muted-foreground/40 hover:text-muted-foreground hover:bg-muted/70 flex w-8 shrink-0 cursor-grab touch-none items-center justify-center self-stretch active:cursor-grabbing"
         {...attributes}
         {...listeners}
       >
@@ -135,28 +127,31 @@ function SortableEntry({
       <button
         type="button"
         onClick={() => onEntryClick(entry.id)}
-        className="hover:bg-muted/50 min-w-0 flex-1 rounded-r-lg p-3 pr-9 pl-1 text-left transition-colors"
+        className="hover:bg-muted/50 min-w-0 flex-1 basis-0 p-3 pl-1 text-left transition-colors"
       >
         <span
           className={`block truncate text-sm font-medium ${entry.hidden ? 'text-muted-foreground/60 line-through' : ''}`}
         >
           {title}
         </span>
-        {preview && !entry.hidden && (
+        {preview && (
           <span className="text-muted-foreground mt-0.5 line-clamp-2 block text-xs">{preview}</span>
         )}
       </button>
-      <Button
+      <button
         type="button"
-        variant="ghost"
-        size="icon-sm"
+        aria-pressed={entry.hidden}
+        onPointerDown={(event) => event.stopPropagation()}
         aria-label={entry.hidden ? 'Show in document' : 'Hide from document'}
         title={entry.hidden ? 'Hidden — click to show' : 'Shown — click to hide'}
-        onClick={() => onToggleHidden(entry.id, !entry.hidden)}
-        className="absolute top-1/2 right-1.5 -translate-y-1/2"
+        onClick={(event) => {
+          event.stopPropagation()
+          onToggleHidden(entry.id, !entry.hidden)
+        }}
+        className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring border-border/50 relative z-10 flex w-11 shrink-0 items-center justify-center self-stretch border-l transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset"
       >
         {entry.hidden ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
-      </Button>
+      </button>
     </div>
   )
 }
@@ -219,12 +214,12 @@ export default function SectionCard({
   const isProfile = section.sectionType === 'profile'
 
   return (
-    <div className="border-border bg-card group/section hover:border-border/80 rounded-xl border shadow-xs transition-shadow">
-      <div className="flex items-center gap-2 px-2.5 py-2">
+    <div className="border-border/70 bg-card group/section overflow-hidden rounded-xl border">
+      <div className="flex items-center gap-1 px-3 py-3">
         {(() => {
           const Icon = SECTION_ICONS[section.sectionType]
           return Icon ? (
-            <span className="bg-muted text-muted-foreground flex size-6 shrink-0 items-center justify-center rounded-md">
+            <span className="bg-primary/8 text-primary mr-2 flex size-8 shrink-0 items-center justify-center rounded-lg">
               <Icon className="size-3.5" />
             </span>
           ) : null
@@ -262,7 +257,12 @@ export default function SectionCard({
           variant="ghost"
           size="icon-sm"
           aria-label={section.hidden ? 'Show section' : 'Hide section'}
-          onClick={() => onToggle(!section.hidden)}
+          onPointerDown={(event) => event.stopPropagation()}
+          onClick={(event) => {
+            event.stopPropagation()
+            onToggle(!section.hidden)
+          }}
+          aria-pressed={section.hidden}
         >
           {section.hidden ? <EyeOff className="size-3" /> : <Eye className="size-3" />}
         </Button>
@@ -281,14 +281,15 @@ export default function SectionCard({
           variant="ghost"
           size="icon-sm"
           aria-label="Toggle section"
+          aria-expanded={open}
           onClick={() => setOpen((o) => !o)}
         >
           <ChevronDown className={`size-4 transition-transform ${open ? 'rotate-180' : ''}`} />
         </Button>
       </div>
       {open && (
-        <div className="border-border/60 space-y-2 border-t p-3">
-          <div className="bg-muted/40 flex flex-wrap items-center gap-2 rounded-lg p-2">
+        <div className="border-border/50 space-y-3 border-t px-4 pt-3 pb-4">
+          <div className="flex flex-wrap items-center gap-2 pb-1">
             <span className="text-muted-foreground text-xs font-medium">Title style</span>
             <Select
               value={headingStyle}
@@ -361,7 +362,12 @@ export default function SectionCard({
                   </div>
                 </SortableContext>
               </DndContext>
-              <Button variant="outline" size="sm" className="w-full" onClick={onAddEntry}>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-muted-foreground w-full justify-start text-xs"
+                onClick={onAddEntry}
+              >
                 <Plus className="size-3.5" /> Add entry
               </Button>
             </>

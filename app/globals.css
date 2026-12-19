@@ -346,3 +346,31 @@ div.resume-prose {
     background: white !important;
   }
 }
+
+@layer components {
+  .editor-sidebar {
+    & [data-slot='field'] {
+      gap: 0.5rem;
+    }
+
+    & [data-slot='field-label'] {
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--muted-foreground);
+    }
+
+    & [data-slot='input'],
+    & [data-slot='textarea'] {
+      background-color: var(--card);
+      box-shadow: none;
+    }
+
+    & [data-slot='input'] {
+      min-height: 2.5rem;
+    }
+
+    & [data-slot='button']:active {
+      translate: none;
+    }
+  }
+}

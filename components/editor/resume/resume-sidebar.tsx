@@ -2,14 +2,10 @@
 
 import { useState } from 'react'
 import { EntryForm, PersonalDetailsForm } from '@/components/editor/resume/entry-form'
-import SectionCard, {
-  entryTitleAndPreview,
-  SECTION_ICONS,
-} from '@/components/editor/resume/section-card'
+import SectionCard, { entryTitleAndPreview } from '@/components/editor/resume/section-card'
 import { Button } from '@/components/ui/button'
-import { UserRound, ChevronDown, Plus } from 'lucide-react'
+import { UserRound, ChevronDown, Plus, ArrowLeft } from 'lucide-react'
 import AddSectionModal from '@/components/editor/add-section-modal'
-import { SECTION_LABELS } from '@/features/resume/defaults'
 import type {
   TSection,
   PersonalDetails,
@@ -73,7 +69,16 @@ export default function ResumeSidebar({
     <>
       {editing && section && entry ? (
         <div className="flex min-h-0 flex-1 flex-col">
-          <div className="flex items-center gap-2 border-b p-3">
+          <div className="bg-card flex items-center gap-2 border-b px-5 py-4">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Back to sections"
+              onClick={() => onCloseEntryEdit(true)}
+            >
+              <ArrowLeft className="size-4" />
+            </Button>
             <span className="min-w-0 flex-1 truncate text-sm font-semibold">
               {title || section.displayName}
             </span>
@@ -84,7 +89,7 @@ export default function ResumeSidebar({
               Cancel
             </Button>
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto p-4">
+          <div className="min-h-0 flex-1 overflow-y-auto p-5">
             <EntryForm
               key={entry.id}
               entry={entry}
@@ -95,15 +100,17 @@ export default function ResumeSidebar({
           </div>
         </div>
       ) : (
-        <div className="min-h-0 flex-1 overflow-y-auto p-4">
-          <div className="border-border bg-card mb-3 rounded-xl border">
+        <div className="min-h-0 flex-1 overflow-y-auto p-5">
+          <div className="border-border/70 bg-card mb-5 overflow-hidden rounded-xl border">
             <button
               type="button"
               aria-expanded={detailsOpen}
-              className="hover:bg-muted/50 flex w-full items-center gap-2 rounded-xl p-3.5 text-left transition-colors"
+              className="hover:bg-muted/50 flex w-full items-center gap-3 rounded-xl p-4 text-left transition-colors"
               onClick={() => onDetailsOpenChange(!detailsOpen)}
             >
-              <UserRound className="text-muted-foreground size-4" />
+              <span className="bg-primary/8 text-primary flex size-8 items-center justify-center rounded-lg">
+                <UserRound className="size-4" />
+              </span>
               <span className="min-w-0 flex-1 truncate text-sm font-semibold">
                 Personal details
               </span>
@@ -112,33 +119,18 @@ export default function ResumeSidebar({
               />
             </button>
             {detailsOpen && (
-              <div className="border-border/60 border-t p-3">
+              <div className="border-border/60 border-t p-4">
                 <PersonalDetailsForm personal={personal} onChange={onPatchPersonal} />
               </div>
             )}
           </div>
-          <div className="mb-4 flex flex-wrap gap-1.5">
-            {[...Object.keys(SECTION_LABELS)]
-              .filter(
-                (st) =>
-                  st !== 'profile' && !sections.find((s) => s.sectionType === (st as SectionType))
-              )
-              .map((st) => {
-                const Icon = SECTION_ICONS[st as SectionType]
-                return (
-                  <Button
-                    key={st}
-                    variant="outline"
-                    size="sm"
-                    onClick={() => onAddSection(st as SectionType)}
-                  >
-                    {Icon ? <Icon className="size-3" /> : <Plus className="size-3" />}
-                    {SECTION_LABELS[st as keyof typeof SECTION_LABELS]}
-                  </Button>
-                )
-              })}
+          <div className="mb-3 flex items-center justify-between px-1">
+            <h2 className="text-muted-foreground text-[11px] font-semibold tracking-widest uppercase">
+              Resume sections
+            </h2>
+            <span className="text-muted-foreground text-xs tabular-nums">{sections.length}</span>
           </div>
-          <div className="space-y-3">
+          <div className="space-y-4">
             {sections.map((s) => (
               <SectionCard
                 key={s.id}
@@ -157,7 +149,7 @@ export default function ResumeSidebar({
               />
             ))}
           </div>
-          <div className="py-4">
+          <div className="pt-5 pb-2">
             <AddSectionInline onAddSection={onAddSection} />
           </div>
         </div>
@@ -170,7 +162,11 @@ function AddSectionInline({ onAddSection }: { onAddSection: (type: SectionType) 
   const [open, setOpen] = useState(false)
   return (
     <>
-      <Button variant="outline" className="w-full" onClick={() => setOpen(true)}>
+      <Button
+        variant="outline"
+        className="h-11 w-full border-dashed bg-transparent text-xs"
+        onClick={() => setOpen(true)}
+      >
         <Plus className="size-4" /> Add section
       </Button>
       <AddSectionModal open={open} onOpenChange={setOpen} onAddSection={onAddSection} />

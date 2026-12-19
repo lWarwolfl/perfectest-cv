@@ -56,19 +56,24 @@ function SortableSectionRow({
     <div
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={`border-border bg-card flex items-center gap-2 rounded-lg border px-3 py-2 ${isDragging ? 'opacity-50' : ''}`}
+      className={`border-border bg-card flex items-stretch gap-2 rounded-lg border pr-3 ${isDragging ? 'opacity-50' : ''}`}
     >
       <button
         ref={setActivatorNodeRef}
         type="button"
-        className="text-muted-foreground/60 cursor-grab touch-none active:cursor-grabbing"
+        aria-label="Drag section"
+        className="text-muted-foreground/60 flex w-9 shrink-0 cursor-grab touch-none items-center justify-center active:cursor-grabbing"
         {...attributes}
         {...listeners}
       >
         <GripVertical className="size-4" />
       </button>
-      <span className="flex-1 truncate text-sm">{section.displayName}</span>
-      <Switch checked={!section.hidden} onCheckedChange={(v) => onToggle(section.id, !v)} />
+      <span className="flex-1 self-center truncate py-2 text-sm">{section.displayName}</span>
+      <Switch
+        className="self-center"
+        checked={!section.hidden}
+        onCheckedChange={(v) => onToggle(section.id, !v)}
+      />
     </div>
   )
 }
@@ -207,7 +212,9 @@ export default function TemplateLayoutSettings({
                   key={section.id}
                   className="border-border bg-card flex items-center gap-2 rounded-lg border px-3 py-1.5"
                 >
-                  <span className="flex-1 truncate text-sm">{section.displayName}</span>
+                  <span className="flex-1 self-center truncate py-2 text-sm">
+                    {section.displayName}
+                  </span>
                   <div className="bg-muted flex rounded-lg p-0.5">
                     {(['left', 'right'] as const).map((s) => (
                       <button

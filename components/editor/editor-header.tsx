@@ -5,7 +5,7 @@ import { EditorLogo } from '@/components/editor/screen-gate'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { cn } from '@/lib/utils'
-import { ArrowLeft, Download } from 'lucide-react'
+import { ArrowLeft, Download, FileText, SlidersHorizontal } from 'lucide-react'
 import Link from 'next/link'
 
 interface EditorHeaderProps {
@@ -72,22 +72,24 @@ export function EditorTabs({
   onChange: (tab: 'content' | 'design') => void
 }) {
   const triggerClassName =
-    'h-full rounded-none border-0 border-b-2 border-transparent px-4 py-3 data-active:border-primary data-active:bg-card data-active:text-primary data-active:shadow-none dark:data-active:border-primary dark:data-active:bg-card dark:data-active:text-primary group-data-[variant=default]/tabs-list:data-active:shadow-none focus-visible:ring-inset'
+    'h-9 gap-2 rounded-[calc(var(--radius-xl)_-_3px)] px-4 text-xs font-semibold data-active:bg-card data-active:text-foreground dark:data-active:bg-card dark:data-active:border-border focus-visible:ring-inset'
 
   return (
     <Tabs
       value={value}
       onValueChange={(tab) => onChange(tab as 'content' | 'design')}
-      className="shrink-0 gap-0"
+      className="border-border/60 bg-card shrink-0 gap-0 border-b px-5 pb-4"
     >
       <TabsList
         aria-label="Editor mode"
-        className="border-border bg-muted/40 w-full gap-0 rounded-none border-b p-0 group-data-horizontal/tabs:h-11"
+        className="bg-muted/70 w-full gap-1 p-[3px] group-data-horizontal/tabs:h-auto"
       >
         <TabsTrigger value="content" className={triggerClassName}>
+          <FileText className="size-3.5" />
           Content
         </TabsTrigger>
         <TabsTrigger value="design" className={triggerClassName}>
+          <SlidersHorizontal className="size-3.5" />
           Design
         </TabsTrigger>
       </TabsList>
@@ -112,7 +114,7 @@ export function EditorShell({
       <div className="editor-body flex min-h-0 flex-1 max-lg:hidden">
         <aside
           aria-label="Document editor"
-          className="border-border bg-background flex w-[27rem] shrink-0 flex-col border-r xl:w-[30rem] print:hidden"
+          className="editor-sidebar border-border bg-background flex w-[27rem] shrink-0 flex-col border-r xl:w-[30rem] print:hidden"
         >
           {sidebar}
         </aside>
