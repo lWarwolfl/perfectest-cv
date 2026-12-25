@@ -1,0 +1,150 @@
+html[data-ui='bento'] {
+  --radius: 1.125rem;
+  --background: oklch(0.972 0.01 88);
+  --foreground: oklch(0.235 0.032 258);
+  --card: oklch(0.99 0.007 88);
+  --card-foreground: oklch(0.235 0.032 258);
+  --popover: oklch(0.994 0.005 88);
+  --popover-foreground: oklch(0.235 0.032 258);
+  --primary: oklch(0.46 0.105 40);
+  --primary-foreground: oklch(0.985 0.007 88);
+  --secondary: oklch(0.946 0.012 85);
+  --secondary-foreground: oklch(0.3 0.03 258);
+  --muted: oklch(0.948 0.01 85);
+  --muted-foreground: oklch(0.47 0.025 258);
+  --accent: oklch(0.936 0.028 48);
+  --accent-foreground: oklch(0.34 0.06 42);
+  --destructive: oklch(0.52 0.15 28);
+  --destructive-foreground: oklch(0.985 0.007 88);
+  --success: oklch(0.48 0.085 150);
+  --success-foreground: oklch(0.985 0.007 88);
+  --warning: oklch(0.62 0.11 78);
+  --warning-foreground: oklch(0.22 0.025 258);
+  --border: oklch(0.895 0.014 85);
+  --input: oklch(0.875 0.015 85);
+  --ring: oklch(0.46 0.105 40);
+  --chart-1: oklch(0.56 0.12 40);
+  --chart-2: oklch(0.66 0.09 80);
+  --chart-3: oklch(0.47 0.08 258);
+  --chart-4: oklch(0.56 0.06 200);
+  --chart-5: oklch(0.5 0.03 70);
+  --sidebar: oklch(0.958 0.011 86);
+  --sidebar-foreground: oklch(0.28 0.03 258);
+  --sidebar-primary: oklch(0.46 0.105 40);
+  --sidebar-primary-foreground: oklch(0.985 0.007 88);
+  --sidebar-accent: oklch(0.93 0.022 70);
+  --sidebar-accent-foreground: oklch(0.3 0.035 258);
+  --sidebar-border: oklch(0.895 0.014 85);
+  --sidebar-ring: oklch(0.46 0.105 40);
+  --font-sans: var(--font-dm-sans);
+  --shadow-panel: 0 10px 28px -18px oklch(0.28 0.05 258 / 24%);
+  --shadow-pop: 0 18px 44px -20px oklch(0.28 0.05 258 / 32%);
+}
+
+html[data-ui='bento'].dark {
+  --background: oklch(0.19 0.03 258);
+  --foreground: oklch(0.955 0.012 88);
+  --card: oklch(0.235 0.03 258);
+  --card-foreground: oklch(0.955 0.012 88);
+  --popover: oklch(0.25 0.03 258);
+  --popover-foreground: oklch(0.955 0.012 88);
+  --primary: oklch(0.72 0.1 45);
+  --primary-foreground: oklch(0.18 0.03 45);
+  --secondary: oklch(0.275 0.028 258);
+  --secondary-foreground: oklch(0.94 0.01 88);
+  --muted: oklch(0.265 0.026 258);
+  --muted-foreground: oklch(0.76 0.02 88);
+  --accent: oklch(0.31 0.035 50);
+  --accent-foreground: oklch(0.93 0.03 75);
+  --destructive: oklch(0.7 0.12 30);
+  --destructive-foreground: oklch(0.18 0.02 30);
+  --success: oklch(0.74 0.08 150);
+  --success-foreground: oklch(0.18 0.02 150);
+  --warning: oklch(0.8 0.09 80);
+  --warning-foreground: oklch(0.2 0.02 80);
+  --border: oklch(0.955 0.012 88 / 14%);
+  --input: oklch(0.955 0.012 88 / 18%);
+  --ring: oklch(0.72 0.1 45);
+  --chart-1: oklch(0.76 0.11 42);
+  --chart-2: oklch(0.83 0.1 80);
+  --chart-3: oklch(0.72 0.1 255);
+  --chart-4: oklch(0.75 0.07 200);
+  --chart-5: oklch(0.72 0.03 90);
+  --sidebar: oklch(0.215 0.03 258);
+  --sidebar-foreground: oklch(0.93 0.01 88);
+  --sidebar-primary: oklch(0.72 0.1 45);
+  --sidebar-primary-foreground: oklch(0.18 0.03 45);
+  --sidebar-accent: oklch(0.275 0.028 258);
+  --sidebar-accent-foreground: oklch(0.93 0.01 88);
+  --sidebar-border: oklch(0.955 0.012 88 / 14%);
+  --sidebar-ring: oklch(0.72 0.1 45);
+  --font-sans: var(--font-dm-sans);
+  --shadow-panel: 0 12px 32px -20px oklch(0.05 0.02 258 / 60%);
+  --shadow-pop: 0 20px 48px -22px oklch(0.05 0.02 258 / 68%);
+}
+
+html[data-ui='bento'] body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+html[data-ui='bento'] h1,
+html[data-ui='bento'] h2,
+html[data-ui='bento'] h3,
+html[data-ui='bento'] [data-slot='card-title'] {
+  font-family: var(--font-playfair-display), Georgia, 'Times New Roman', serif;
+  letter-spacing: -0.012em;
+}
+
+html[data-ui='bento'] .bento-header h1 {
+  font-size: clamp(1.95rem, 1.15rem + 2.5vw, 3rem);
+  line-height: 1.03;
+  letter-spacing: -0.028em;
+  font-weight: 600;
+}
+
+html[data-ui='bento'] .bento-tile,
+html[data-ui='bento'] [data-slot='card'] {
+  background-color: var(--card);
+  color: var(--card-foreground);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  box-shadow: var(--shadow-panel);
+}
+
+html[data-ui='bento'] .bento-widget {
+  display: flex;
+  min-width: 0;
+}
+
+html[data-ui='bento'] .bento-widget > * {
+  flex: 1 1 0%;
+  min-width: 0;
+}
+
+html[data-ui='bento'] [data-slot='button'] {
+  border-radius: 999px;
+  min-width: 2.5rem;
+  min-height: 2.5rem;
+}
+
+html[data-ui='bento'] [data-slot='card'] button[aria-pressed] {
+  border-radius: 999px;
+  min-height: 2.5rem;
+}
+
+html[data-ui='bento'] [data-slot='input'],
+html[data-ui='bento'] [data-slot='select-trigger'] {
+  background-color: var(--background);
+  border-radius: 14px;
+  min-height: 2.5rem;
+}
+
+html[data-ui='bento'] aside.border-sidebar-border {
+  box-shadow: var(--shadow-panel);
+}
+
+html[data-ui='bento'] aside nav a {
+  min-height: 2.5rem;
+}
