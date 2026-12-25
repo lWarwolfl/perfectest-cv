@@ -2,7 +2,7 @@ import { getCurrentUser } from '@/lib/auth/server'
 import { listResumesAction } from '@/server/resume/resume.actions'
 import { listLettersAction } from '@/server/letter/letter.actions'
 import { getTrackerAction } from '@/server/tracker/tracker.actions'
-import { DashboardExperience } from '@/features/dashboard/themes/dashboard-experience'
+import { ConsoleDashboard } from '@/features/dashboard/themes/console-dashboard'
 import type { DashboardData } from '@/features/dashboard/themes/types'
 import { format } from 'date-fns'
 
@@ -70,5 +70,5 @@ export default async function DashboardPage() {
     resumeOptions: resumes.map((r) => ({ id: r.id, title: r.title })),
   }
 
-  return <DashboardExperience data={data} />
+  return <ConsoleDashboard data={data} />
 }

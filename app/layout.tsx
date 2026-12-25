@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import './globals.css'
+import '@/features/dashboard/themes/console.css'
 import WrappedProviders from '@/components/providers/wrapped-providers'
 import {
   Geist,
